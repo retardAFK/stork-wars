@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
-  <script type="module" crossorigin src="./assets/index-BqCB36O-.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CD65Dy15.css">
+  <script type="module" crossorigin src="./assets/index-B2kYqyN-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BGG3h_Xn.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -29,6 +29,7 @@
     <div class="row fight"><small>Leurres <kbd data-hint="decoy"></kbd></small><div class="pips" id="decs"></div></div>
     <div class="row fight"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
   </div>
+  <div class="panel" id="team" hidden></div>
   <canvas id="radar" width="220" height="220"></canvas>
   <div class="panel" id="help"></div>
   <div id="warn" hidden></div>
@@ -81,9 +82,32 @@
   <button popovertarget="keys" popovertargetaction="hide">Fermer</button>
 </div>
 
+<div class="screen" id="salon" hidden>
+  <div class="card">
+    <h1>Coop</h1>
+    <div id="salon-choix">
+      <label class="ligne">Ton pseudo <input id="nom" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="Pilote"></label>
+      <button class="big" id="rapide">Partie rapide</button>
+      <p>Tu voles avec les premiers joueurs qui cherchent une partie.</p>
+      <button id="creer">Créer un salon privé</button>
+      <form id="rejoindre"><input id="code" aria-label="Code du salon" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="rejoindre-btn">Rejoindre un ami</button></form>
+    </div>
+    <div id="salon-attente" hidden>
+      <div id="girouette"><span id="salon-genre"></span><b id="salon-code"></b><button type="button" id="partager">Partager le lien</button></div>
+      <ul id="equipage" aria-label="Équipage"></ul>
+      <div id="salon-reglages"><label>Zone <select id="salon-zone"></select></label><label>Ennemis <select id="salon-niveau"></select></label></div>
+      <p id="salon-depart" role="status"></p>
+      <button class="big" id="partir">Décoller</button>
+    </div>
+    <p id="salon-etat" role="status"></p>
+    <button id="salon-fermer">Retour</button>
+  </div>
+</div>
+
 <div class="screen" id="pause" hidden>
   <div class="card">
     <h1>Pause</h1>
+    <p id="pause-note" hidden>La partie continue sans toi : ton oiseau passe en pilote automatique.</p>
     <button class="big" id="resume">Reprendre</button>
     <button data-open="settings">Réglages</button>
     <button id="quit">Changer d'oiseau ou de zone</button>
