@@ -1,6 +1,6 @@
-import '@fontsource-variable/grenze-gotisch';
-import '@fontsource/barlow-semi-condensed/latin-400.css';
-import '@fontsource/barlow-semi-condensed/latin-600.css';
+import '@fontsource/saira-stencil-one/latin-400.css';
+import '@fontsource/sofia-sans-condensed/latin-600.css';
+import '@fontsource/sofia-sans-condensed/latin-800.css';
 import './home.css';
 import { ARENES, BIRDS, type BirdKind, type BirdSpec } from '@stork-wars/shared';
 import { toLocal } from '../engine/geo';
@@ -20,7 +20,7 @@ arena.onchange = () => { setArena(+arena.value); hcache.clear(); };
 /** Ligne d'une liste de l'accueil : un bouton, et un détail visible quand le bouton a la classe « on » */
 function choice(list: string, name: string, detail: string, onclick: () => void) {
   const li = document.createElement('li'), button = document.createElement('button');
-  button.textContent = name; button.onclick = onclick;
+  button.append(Object.assign(document.createElement('span'), { textContent: name })); button.onclick = onclick;
   li.append(button); li.insertAdjacentHTML('beforeend', `<div class="detail">${detail}</div>`);
   $(list).append(li);
   return button;
@@ -37,7 +37,7 @@ function pickMode(mode: Mode) {
 }
 for (const mode of MODES) {
   const button = choice('modes', mode.nom, `<p>${mode.desc}</p>`, () => pickMode(mode));
-  if (!mode.start) { button.disabled = true; button.title = mode.desc; button.insertAdjacentHTML('beforeend', ' <small>Bientôt</small>'); }
+  if (!mode.start) { button.disabled = true; button.title = mode.desc; button.firstElementChild!.insertAdjacentHTML('beforeend', ' <small>Bientôt</small>'); }
   modeButtons.set(mode, button);
 }
 pickMode(MODES.find(m => m.start)!);
@@ -49,8 +49,11 @@ const stats = (text: string) => text.split('\n').map(line => {
   return `<dt>${name.replace('Maniab.', 'Agilité')}</dt><dd role="img" aria-label="${value} sur ${squares.length}">${[...squares].map((_, i) => `<i${i < value ? ' class="on"' : ''}></i>`).join('')}</dd>`;
 }).join('');
 function chooseBird(kind: BirdKind) { pickBird(kind); mark(birdButtons.values(), birdButtons.get(kind)); }
-for (const [k, b] of Object.entries(BIRDS) as [BirdKind, BirdSpec][])
-  birdButtons.set(k, choice('birds', b.nom, `<p>${b.desc}</p><dl>${stats(b.stats)}</dl>`, () => chooseBird(k)));
+for (const [k, b] of Object.entries(BIRDS) as [BirdKind, BirdSpec][]) {
+  const button = choice('birds', b.nom, `<strong>${b.nom}</strong><p>${b.desc}</p><dl>${stats(b.stats)}</dl>`, () => chooseBird(k));
+  const portrait = document.createElement('canvas'); portrait.width = 320; portrait.height = 200; portrait.dataset.kind = k;   // dessiné par home.ts
+  button.prepend(portrait); birdButtons.set(k, button);
+}
 chooseBird('cigogne');
 
 const turn = (by: number) => chooseBird(kinds[(kinds.indexOf(S.kind) + by + kinds.length) % kinds.length]);
@@ -59,7 +62,7 @@ addEventListener('keydown', e => {
   if (e.code === 'ArrowRight') turn(1);
   if (e.code === 'ArrowLeft') turn(-1);
 });
-// Glisser sur l'horloge fait tourner le manège
+// Glisser sur l'oiseau fait tourner l'escadrille
 let from: number | null = null;
 $('perch').onpointerdown = e => { from = e.clientX; $('perch').setPointerCapture(e.pointerId); };
 $('perch').onpointerup = e => { if (from !== null && Math.abs(e.clientX - from) > 40) turn(e.clientX < from ? 1 : -1); from = null; };

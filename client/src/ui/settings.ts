@@ -31,7 +31,7 @@ function render() {
   }));
 }
 let from: HTMLElement | null = null;
-function open() { from = document.activeElement as HTMLElement; render(); $('settings').hidden = false; focusFirst(); }
+function open() { from = document.activeElement as HTMLElement; render(); const s = $('settings'); s.hidden = false; focusFirst(); s.scrollTop = 0; }
 function close() { stop?.(); $('settings').hidden = true; dispatchEvent(new Event('bindings')); from?.focus(); }
 document.querySelectorAll<HTMLElement>('#settings-open, [data-open=settings]').forEach(b => b.onclick = open);
 $('settings-close').onclick = close; registerScreen('settings', { back: close });
