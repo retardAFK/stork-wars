@@ -10,7 +10,7 @@ import { keys } from './input';
 import { player } from './player';
 import { bestOf, saveBest } from './record';
 import { drawShots } from './projectiles';
-import { S, allies, foes, world } from './state';
+import { S, allies, foes, isVersus, online, versus, world } from './state';
 import { $ } from '../ui/dom';
 import { renderHelp } from '../ui/help';
 import { focusFirst, registerScreen } from '../ui/nav';
@@ -25,6 +25,7 @@ function clearBattle() {
   while (foes.length) removeFoe(foes.pop()!);
   while (allies.length) removeFoe(allies.pop()!);
   world.fighters = []; world.bullets = []; world.missiles = []; world.decoys = []; drawShots(); clearParticles(); clearTrails(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = S.down = null;
+  Object.assign(versus, { rows: [], score: [0, 0], left: 0, royale: null, bonus: [], killer: '' }); versus.pings.clear(); $('feed').replaceChildren(); $('board').replaceChildren();
 }
 let helpTimer: ReturnType<typeof setTimeout> | undefined;
 export function startBattle() {
@@ -37,7 +38,7 @@ export function begin(game: typeof S.game) {
   outfit(S, spec, S.kind); S.mode = 'play'; S.hurt = S.shake = 0;
   S.score = 0; S.wave = 0; S.kills = 0; S.next = 3; S.yaw = 0;
   S.pos.set(S.arena.x, 150, S.arena.z + 420); S.ground = 0; cam.yaw = 0;
-  S.migration = false; world.replica = game === 'coop'; world.arena = { x: S.arena.x, z: S.arena.z, r: ARENA_R }; world.fighters.push(S);
+  S.migration = false; world.replica = online(); world.arena = { x: S.arena.x, z: S.arena.z, r: ARENA_R }; world.fighters.push(S);
   $('start').hidden = $('over').hidden = $('pause').hidden = true; $('hud').hidden = false; document.body.classList.add('flying');
   player.group.scale.setScalar(1.6);
   $('bname').textContent = spec.nom; $('spname').textContent = spec.sp; const stroll = game === 'balade';
@@ -60,7 +61,7 @@ export function toMenu(stay: unknown = false) {
 export function pause(on: boolean) {
   if (on && S.mode !== 'play') return;
   if (!on && S.mode !== 'pause') return;
-  const online = S.game === 'coop'; $('pause-note').hidden = !online; $('quit').textContent = online ? 'Quitter la partie' : "Changer d'oiseau ou de zone";
+  const net = online(); $('pause-note').hidden = !net; $('quit').textContent = net ? 'Quitter la partie' : "Changer d'oiseau ou de zone";
   S.mode = on ? 'pause' : 'play'; $('pause').hidden = !on; keys.clear(); stopWind();
   if (on) focusFirst();
 }
@@ -72,6 +73,7 @@ export function gameOver() {
   showOver();
 }
 export function showOver() {
+  if (!isVersus()) $('over').classList.remove('won');
   setTimeout(() => { if (S.mode === 'over') { $('over').hidden = false; $('hud').hidden = true; ox.clearRect(0, 0, innerWidth, innerHeight); focusFirst(); } }, 1200);
   stopWind();
 }

@@ -113,6 +113,22 @@ select:disabled { opacity: 1; cursor: default; border-color: transparent; paddin
 #salon-depart { font-size: 20px; font-weight: 800; } #salon-depart:empty, #salon-etat:empty { display: none; }
 #partir { margin-top: 10px; } #salon-etat { margin-top: 10px; font-weight: 800; user-select: text; overflow-wrap: anywhere; } #salon-fermer { margin-top: 16px; }
 .tally { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; margin-top: 6px; }
+#equipage[data-mode=royale] li, #equipage .camp li { grid-template-columns: 54px minmax(0, 1fr); justify-items: start; align-content: center; align-items: center; gap: 0 8px; min-height: 48px; padding: 3px 6px; text-align: left; }
+:is(#equipage[data-mode=royale], #equipage .camp) li canvas { grid-row: span 2; width: 54px; } :is(#equipage[data-mode=royale], #equipage .camp) li.libre { display: block; padding: 10px; }
+#equipage[data-mode=equipes] { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; } #equipage .camp { background: none; border: 0; padding: 0; min-height: 0; display: block; justify-items: stretch; width: 100%; text-align: left; } #equipage .camp header { display: flex; justify-content: space-between; align-items: center; min-height: 32px; } #equipage .camp header strong { font: 400 20px/1.2 var(--stencil); }
+#equipage .camp ul { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 4px 0 6px; }
+/* Bilan du Versus, à côté de la fiche de fin */
+#over.won { --slice: var(--blue); }
+#board { display: grid; grid-auto-flow: column; gap: 14px; margin: auto auto auto 18px; align-items: start; } #board:empty { display: none; }
+#board > div { background: var(--paper); border: 4px solid var(--ink); padding: 8px 12px 10px; width: 262px; } #board .all { width: 520px; columns: 2; column-gap: 22px; }
+#board h2 { font: 400 25px/1.1 var(--stencil); margin-bottom: 4px; } #board .us { border-top: 10px solid var(--blue); } #board .them { border-top: 10px solid var(--red); }
+#board .line { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 7px; padding: 2px 5px; line-height: 1.3; break-inside: avoid; } #board b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board i { font-style: normal; font-weight: 800; } #board span { font-variant-numeric: tabular-nums; font-weight: 800; } #board small { color: var(--mute); font-size: 14px; } #board .bot b { font-weight: 600; } #board .me { background: var(--acc); }
+@media (max-width: 1080px) { #pause, #over { flex-wrap: wrap; } #over { background: var(--slice); } #board { margin: 12px 0 auto; } }
+@media (max-width: 1080px) and (min-width: 700px) { #over { flex-wrap: nowrap; } #board { margin: auto 0 auto 12px; flex: 1; grid-auto-columns: minmax(0, 1fr); } #board > div, #board .all { width: auto; font-size: 14px; padding: 5px 7px; } #board .line { gap: 4px; padding: 0 3px; grid-template-columns: 17px minmax(0, 1fr) auto auto; } #board small { font-size: 11px; } #board h2 { font-size: 18px; } }
+/* Fil des éliminations */
+#feed { position: fixed; left: 14px; top: 14px; display: grid; gap: 4px; justify-items: start; font-size: 16px; line-height: 1.15; pointer-events: none; } #help:not([hidden]) ~ #feed { left: 328px; }
+#feed div { background: var(--paper); border: 3px solid var(--ink); padding: 2px 9px 3px; } #feed i { color: var(--red); font-style: normal; margin: 0 6px; } #feed .won { background: var(--acc); } #feed .lost { background: var(--ink); color: #fff; }
 /* Équipiers en vol */
 #team { right: 14px; top: 96px; width: 196px; padding: 7px 13px 10px; }
 .mate { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: baseline; margin-top: 3px; line-height: 1.15; } .mate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -173,6 +189,10 @@ select:disabled { opacity: 1; cursor: default; border-color: transparent; paddin
   #touch .t-map { display: none; right: calc(var(--r) + 54px); top: 10px; width: 64px; height: 46px; border-radius: 0; font-size: 17px; }
   #touch .t-map::before { display: none; }
   [data-game=balade] #touch .t-map { display: flex; }
+  #touch .t-ping { display: none; --fill: var(--acc); right: calc(var(--r) + 4px); top: 62px; width: 84px; height: 38px; border-radius: 0; font-size: 15px; } #touch .t-ping::before { display: none; }
+  :is([data-game=coop], [data-game=equipes]) #touch .t-ping { display: flex; }
+  #feed, #help:not([hidden]) ~ #feed { left: auto; right: calc(68px + env(safe-area-inset-right)); top: 62px; justify-items: end; font-size: 12px; gap: 2px; } :is([data-game=coop], [data-game=equipes]) #feed { right: calc(108px + env(safe-area-inset-right)) !important; } #feed div { border-width: 2px; padding: 1px 6px; } #feed div:nth-last-child(n+4) { display: none; }
+  [data-game=equipes] .mate .bar { display: none; }
   #mapinfo small { display: none; }
   #stick { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; translate: calc(96px + env(safe-area-inset-left)) calc(100vh - 110px); opacity: .6; }
   #stick.on { opacity: 1; }
@@ -196,7 +216,7 @@ select:disabled { opacity: 1; cursor: default; border-color: transparent; paddin
   #rotate b { font: 400 30px/1.1 var(--stencil); }
 }
 @media (max-height: 520px) {
-  #salon h1 { font-size: 32px; margin-bottom: 6px; } #salon-choix { gap: 6px; } #equipage { padding: 7px 7px 15px; gap: 6px; } #equipage li { min-height: 86px; padding: 2px 3px 4px; font-size: 14px; } #equipage canvas { max-width: 70px; } #salon-code { font-size: 28px; } #girouette { padding: 5px 12px; } #salon-reglages { margin: 8px 0 4px; } #salon-fermer { margin-top: 8px; }
+  #salon h1 { font-size: 32px; margin-bottom: 6px; } #salon-choix { gap: 6px; } #equipage { padding: 7px 7px 15px; gap: 6px; } #equipage li { min-height: 86px; padding: 2px 3px 4px; font-size: 14px; } #equipage[data-mode=royale] li, #equipage .camp li { min-height: 40px; padding: 1px 5px 2px; } #equipage canvas { max-width: 70px; } #salon-code { font-size: 28px; } #girouette { padding: 5px 12px; } #salon-reglages { margin: 8px 0 4px; } #salon-fermer { margin-top: 8px; }
   .screen { padding-block: 10px 26px; } .card { padding: 18px 26px 20px; --cut: 16px; --line: 4px; } h1 { font-size: 36px; } #credits img { height: 18px; }
   :is(#pause, #over) .card { width: min(330px, 100%); gap: 9px; } :is(#pause, #over) h1 { font-size: 38px; margin-bottom: 2px; } #over h1 { font-size: 34px; }
   .big { font-size: 20px; padding: 10px 24px 11px; }

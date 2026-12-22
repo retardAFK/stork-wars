@@ -2,7 +2,8 @@
 import { hidden, type Vec } from '@stork-wars/shared';
 import { D2R, toGeo } from '../engine/geo';
 import { communes, places } from '../game/stroll';
-import { S, allies, foes, stealth, world } from '../game/state';
+import { S, allies, foes, stealth, versus, world } from '../game/state';
+import { BONUS_LOOK } from '../game/zone';
 import { $ } from './dom';
 import { ignTile, mx, my } from './plan';
 
@@ -74,6 +75,16 @@ export function drawRadar() {
       g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r * 0.8, q.y); g.lineTo(q.x, q.y + r); g.lineTo(q.x - r * 0.8, q.y); g.closePath(); g.stroke(); g.fill();
     }
   }
+  // Battle royale : zone actuelle en trait plein, zone suivante en pointillés, bonus en petits carrés
+  if (versus.royale) {
+    const { zone, next } = versus.royale; g.save(); g.beginPath(); g.arc(C, C, R - 2, 0, 7); g.clip();
+    const ring = (o: { x: number; z: number; r: number }, color: string, dash: number[]) => {
+      const dx = (o.x - S.pos.x) / mpp * K, dy = (o.z - S.pos.z) / mpp * K; g.beginPath(); g.arc(C + dx * c + dy * s, C - dx * s + dy * c, o.r / mpp * K, 0, 7);
+      g.setLineDash(dash); g.strokeStyle = INK; g.lineWidth = 7; g.stroke(); g.strokeStyle = color; g.lineWidth = 3.5; g.stroke();
+    };
+    if (next.r > 1) ring(next, '#fff', [7, 6]); ring(zone, YELLOW, []); g.restore(); g.lineWidth = 2.4; g.strokeStyle = INK;
+    for (const b of versus.bonus) { const q = spot(b.pos, false); if (q) { g.fillStyle = BONUS_LOOK[b.kind].color; g.beginPath(); g.rect(q.x - 3.5, q.y - 3.5, 7, 7); g.stroke(); g.fill(); } }
+  }
   // Alliés : ailes bleues, et une croix s'il faut les relever
   for (const a of allies) {
     if (a.down?.out) continue;
@@ -84,9 +95,11 @@ export function drawRadar() {
   // Ennemis : éclats rouges, chevron au-dessus ou en dessous selon l'altitude
   for (const f of foes) {
     if (hidden(f)) continue;
-    const q = spot(f.pos, true)!, r = f.type === 'corbeau' ? 5.5 : 8, dy = f.pos.y - S.pos.y;
+    const q = spot(f.pos, S.game !== 'royale' || f === S.target); if (!q) continue;   // en battle royale, le radar ne trahit que les oiseaux proches
+    const r = f.type === 'corbeau' ? 5.5 : 8, dy = f.pos.y - S.pos.y;
     g.fillStyle = f.type === 'boss' ? YELLOW : RED;
     g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r * 0.62, q.y - r * 0.1); g.lineTo(q.x + r * 0.18, q.y + r); g.lineTo(q.x - r * 0.62, q.y + r * 0.2); g.closePath(); g.stroke(); g.fill();
+    if (versus.pings.has(f)) { g.beginPath(); g.arc(q.x, q.y, 12 + 2 * Math.sin(performance.now() / 90), 0, 7); g.strokeStyle = YELLOW; g.lineWidth = 3; g.stroke(); g.strokeStyle = INK; g.lineWidth = 2.4; }
     if (Math.abs(dy) > 25) {
       const u = dy > 0 ? -1 : 1, y = q.y + u * (r + 3);
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(q.x - 4, y); g.lineTo(q.x, y + u * 5); g.lineTo(q.x + 4, y); g.closePath(); g.stroke(); g.fill();

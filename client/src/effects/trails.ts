@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { V } from '../engine/math';
 import { camera, scene } from '../engine/scene';
 
-const TRAILS = 28, POINTS = 26, N = TRAILS * POINTS * 2;
+const TRAILS = 52, POINTS = 26, N = TRAILS * POINTS * 2;
 interface Trail { slot: number; pts: { p: THREE.Vector3; a: number; age: number }[]; head: number; width: number; life: number; color: THREE.Color; live: boolean }
 const pos = new Float32Array(N * 3), rgba = new Float32Array(N * 4), geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));

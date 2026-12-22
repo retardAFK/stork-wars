@@ -10,7 +10,7 @@ import { scene } from '../engine/scene';
 import { movePuffs } from './flight';
 import { rumble } from './pad';
 import { newShield, spinShield } from './player';
-import { S, allies, foes, world, type Ally, type Foe, type Machine } from './state';
+import { S, allies, foes, isVersus, online, world, type Ally, type Foe, type Machine } from './state';
 import { toast } from '../ui/toast';
 
 // Chargés d'avance : un ennemi ne doit jamais arriver invisible
@@ -30,6 +30,12 @@ export function makeFoe(type: FoeType, ace: BirdKind, pos: THREE.Vector3, yaw: n
   eye.scale.setScalar(0.014 / scale); f.bird.group.add(eye); f.bird.group.position.copy(pos);
   foes.push(f); return f;
 }
+/** Met en scène un adversaire du Versus : même oiseau que les joueurs, en livrée sombre pour ne pas le confondre avec un allié */
+export function makeRival(kind: BirdKind, name: string, pos: THREE.Vector3): Foe {
+  const f: Foe = Object.assign(newFighter(BIRDS[kind], kind, 1, pos), dress(kind, 2.1, name, 0xff5a3c, true), { type: 'rival' as const, pts: 0, pos, vel: V() });
+  const eye = f.eye = glowSprite(0xff3322, 1); eye.material.sizeAttenuation = false; eye.material.depthTest = false; eye.scale.setScalar(0.014 / f.scale); f.bird.group.add(eye);
+  f.bird.group.position.copy(pos); foes.push(f); return f;
+}
 /** Met un allié en scène */
 export function makeAlly(kind: BirdKind, name: string, pos: THREE.Vector3): Ally {
   const f: Ally = Object.assign(newFighter(BIRDS[kind], kind, 0, pos), dress(kind, 1.9, name, 0x57c7ff), { pos, vel: V(), down: null, away: false, kills: 0 });
@@ -45,12 +51,12 @@ export function removeFoe(f: Machine) {
   if (f.shield) { scene.remove(f.shield); f.shield.geometry.dispose(); (f.shield.material as THREE.Material).dispose(); }
 }
 export function killFoe(f: Foe, by: Fighter = S) {
-  explode(f.pos, f.scale / 2.4, ['BOUM !', 'KRAK !', 'PAF !'][f.type === 'boss' ? 0 : Math.floor(Math.random() * 3)]);
+  explode(f.pos, f.scale / 2.4, ['BOUM !', 'KRAK !', 'PAF !'][f.type === 'boss' || f.type === 'rival' ? 0 : Math.floor(Math.random() * 3)]);
   removeFoe(f);
   foes.splice(foes.indexOf(f), 1);
   if (S.target === f) { S.target = null; S.lock = 0; }
-  if (S.dead && S.game !== 'coop') return;
-  if (S.game === 'coop') { if (by === S) { rumble(0.5, 160); toast(`${f.name} abattu  +${f.pts}`, 1200); } return; }   // les points de l'équipe viennent du serveur
+  if (S.dead && !online()) return;
+  if (online()) { if (by === S) { rumble(0.5, 160); toast(isVersus() ? `${f.name} abattu !` : `${f.name} abattu  +${f.pts}`, 1200); } return; }   // les points de l'équipe viennent du serveur
   rumble(0.5, 160); S.score += f.pts; S.kills++;
   toast(`${f.name} abattu  +${f.pts}`, 1200);
 }

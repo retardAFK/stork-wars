@@ -12,7 +12,7 @@ export function renderHelp() {
     ['Figures', pad ? '<kbd>Stick droit</kbd>' : prefs.doubleTap ? 'direction ×2' : `${kbd('figure')} + direction`],
     ['Freiner / piquer', pad ? `${kbd('slow')} (+ bas)` : kbd('slow', 'dive')],
     ...(stroll ? [['Se poser / repartir', kbd('power')], ['Migration (vol rapide)', kbd('decoy')], ['Claquer du bec', kbd('missile')], ['Carte et téléportation', kbd('map')]] : [
-      ["Plumes d'acier", kbd('guns')], ['Plume-missile', kbd('missile')], ['Leurres / pouvoir', kbd('decoy', 'power')], ['Changer de cible', kbd('target')],
+      ["Plumes d'acier", kbd('guns')], ['Plume-missile', kbd('missile')], ['Leurres / pouvoir', kbd('decoy', 'power')], ['Changer de cible', kbd('target')], ...(S.game === 'coop' || S.game === 'equipes' ? [['Signaler un ennemi', kbd('ping')]] : []),
     ]) as [string, string][],
     ...(stroll && !pad ? [['Regarder autour', 'glisser']] as [string, string][] : []),
     ['Vue / pause', kbd('view', 'pause')],

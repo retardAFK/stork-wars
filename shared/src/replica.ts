@@ -1,10 +1,10 @@
 // Côté joueur : son oiseau est prédit tout de suite, puis corrigé d'après le serveur ; les autres sont montrés avec un
 // léger retard, entre deux photos déjà reçues, pour voler sans à-coups.
 import { BIRDS, type BirdKind } from './birds.ts';
-import { aimAt } from './coop.ts';
+import { aimAt } from './match.ts';
 import { type HeightAt } from './terrain.ts';
 import { add, angleDiff, clamp, copy, dist, heading, scale, sub, vec, type Vec } from './vec.ts';
-import { SNAP, STEP, applyOwn, kindOf, packCommand, readCommand, readEvent, readMate, readMissile, readSight, specOf, type Mate, type NetCommand, type NetEvent, type Packed, type Shot, type Sight, type Snapshot } from './wire.ts';
+import { SNAP, STEP, applyOwn, kindOf, packCommand, readCommand, readEvent, readBonus, readMissile, readSight, specOf, type Bonus, type NetCommand, type NetEvent, type Packed, type Shot, type Sight, type Snapshot } from './wire.ts';
 import { newFighter, newWorld, pilot, type Command, type Fighter, type GameEvent, type Missile, type World } from './world.ts';
 
 interface Pose { pos: Vec; yaw: number; pitch: number; roll: number; speed: number }
@@ -26,17 +26,18 @@ export interface ReplicaHooks {
   drop?: (f: Fighter) => void;
   /** Représente le joueur dans les évènements et les missiles, à la place de son oiseau prédit */
   face?: Fighter;
-  /** `mine` : l'évènement vient de la prédiction, pas du serveur */
-  emit?: (e: NetEvent | Shot, mine: boolean) => void;
+  /** `mine` : l'évènement vient de la prédiction, pas du serveur. `raw` : l'évènement tel que reçu, avec les numéros des machines */
+  emit?: (e: NetEvent | Shot, mine: boolean, raw?: Packed) => void;
 }
 export class Replica {
   /** Oiseau du joueur tel que le serveur le verra une fois ses commandes reçues */
   me: Fighter;
   /** Ce qu'il faut afficher de lui */
   shown: Pose;
-  others = new Map<number, Fighter>(); sights = new Map<number, Sight>(); mates: Mate[] = []; missiles: Missile[] = [];
-  game = { wave: 0, next: null as number | null, left: 0, score: 0 };
-  id = 0;
+  others = new Map<number, Fighter>(); sights = new Map<number, Sight>(); missiles: Missile[] = [];
+  /** Lignes des joueurs, état de la partie et bonus, dans le format du mode */
+  rows: number[][] = []; game: number[] = []; bonus: Bonus[] = [];
+  id = 0; team = 0;
   /** Le serveur conduit l'oiseau : abattu, ou pilote automatique */
   driven = true;
   /** Dernière correction, en mètres, pour les mesures */
@@ -63,27 +64,28 @@ export class Replica {
   receive(s: Snapshot) {
     const last = this.photos.at(-1); if (last && s.tick <= last.tick) return;
     if (last && s.tick - last.tick > 60) this.photos = [];    // longue coupure : on repart de la photo
-    this.photos.push({ tick: s.tick, sights: new Map(s.sights.map(a => [a[0], readSight(a)])), missiles: new Map(s.missiles.map(a => [a[0], readMissile(a)])) });
-    this.mates = s.mates.map(readMate); this.id = s.you;
-    const [wave, next, left, score] = s.game; this.game = { wave, next: next < 0 ? null : next / 10, left, score };
+    // vue par le joueur, son équipe est toujours la 0
+    this.id = s.you; this.team = s.team; const side = (o: Sight) => { o.team = o.team === s.team ? 0 : o.team + 1; return o; };
+    this.photos.push({ tick: s.tick, sights: new Map(s.sights.map(a => [a[0], side(readSight(a))])), missiles: new Map(s.missiles.map(a => [a[0], readMissile(a)])) });
+    this.rows = s.rows; this.game = s.game; if (s.bonus) this.bonus = s.bonus.map(readBonus);
     // horloge : la photo la plus rapide donne l'heure du serveur, l'écart des autres donne la marge à garder
     this.delays.push({ at: this.now, d: this.now / STEP - s.tick }); this.delays = this.delays.filter(o => this.now - o.at < 4);
     for (const e of s.events) this.urgent(e) ? this.play(e) : this.later.push({ tick: s.tick, e });
     this.correct(s);
   }
   /** Ce qui touche le joueur, ou ce qu'il touche, n'attend pas */
-  private urgent(e: Packed) { return ['hit', 'kill', 'claw'].includes(e[0] as string) && (e[1] === this.id || e[2] === this.id) || ['down', 'out', 'saved', 'back', 'wave', 'cleared'].includes(e[0] as string); }
+  private urgent(e: Packed) { return ['hit', 'kill', 'claw'].includes(e[0] as string) && (e[1] === this.id || e[2] === this.id) || ['down', 'out', 'saved', 'back', 'wave', 'cleared', 'ping'].includes(e[0] as string) || e[0] === 'bonus' && e[1] === this.id; }
   private play(e: Packed) {
     // déjà joués par la prédiction, sauf un missile esquivé que seul le serveur peut juger
     if (e[1] === this.id && (['shot', 'launch', 'power', 'decoy', 'claw'].includes(e[0] as string) || e[0] === 'move' && !e[2])) return;
     const ev = readEvent(e, id => this.face(this.find(id))); if (!ev) return;
-    this.hooks.emit?.(ev, false);
+    this.hooks.emit?.(ev, false, e);
     if (ev.type === 'kill' && ev.who.team) { this.gone.add(ev.who.id); ev.who.dead = true; this.others.delete(ev.who.id); }
   }
   private correct(s: Snapshot) {
     const mine = this.photos.at(-1)!.sights.get(this.id), driven = !s.own || !!mine?.auto && !this.pending.length;
     this.pending = driven ? [] : this.pending.filter(c => c.seq > s.ack);
-    this.driven = driven; if (!s.own) { if (mine) Object.assign(this.me, { hp: mine.hp, dead: true, move: null, dash: null, boost: false }); return; }
+    this.driven = driven; if (!s.own) { Object.assign(this.me, { hp: mine?.hp ?? 0, dead: true, move: null, dash: null, boost: false }); return; }
     const was = copy(vec(), this.me.pos), jump = this.me.dead;
     applyOwn(this.me, s.own, this.find); this.me.dead = false;
     for (const c of this.pending) { this.before = poseOf(this.me); this.apply(c, () => {}); }
@@ -127,11 +129,12 @@ export class Replica {
       const now = blend(s === to ? a.sights.get(s.id) ?? s : s, to ?? s, to ? k : 0, { ...to ?? s, pos: vec() }); this.sights.set(s.id, now);
       if (s.id === this.id || this.gone.has(s.id)) continue;
       let f = this.others.get(s.id);
-      if (!f) { f = this.hooks.make?.(now) ?? newFighter(specOf(now), kindOf(now), now.team, vec()); f.id = s.id; this.others.set(s.id, f); }
+      if (!f) { f = this.hooks.make?.(now) ?? newFighter(specOf(now), kindOf(now), now.team, vec()); f.id = s.id; f.team = now.team; this.others.set(s.id, f); }
       copy(f.pos, now.pos); copy(f.vel, now.down ? vec() : scale(heading(now.yaw, now.pitch), now.speed));
       Object.assign(f, { yaw: now.yaw, pitch: now.pitch, roll: now.roll, speed: now.speed, hp: now.hp, boost: now.boost, spOn: now.power ? 1 : 0, dead: now.down,
         dash: now.dash ? f.dash ?? { target: f, t: 0 } : null, move: now.move ? f.move ?? { kind: 'left', t: 0, pitch: 0, roll: 0, up: false, side: 1 } : null });
     }
+    for (const id of this.gone) if (!a.sights.has(id) && !b.sights.has(id)) this.gone.delete(id);   // il peut revenir avec le même numéro
     for (const [id, f] of this.others) if (!this.sights.has(id)) { this.others.delete(id); f.dead = true; this.hooks.drop?.(f); }
   }
   private showMissiles() {

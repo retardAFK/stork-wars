@@ -8,9 +8,10 @@ import { actionOfKey, autoFire, keyMap, padMap, prefs, setDevice, type Action } 
 import { cam, lookAround } from './camera';
 import { startMove } from './moves';
 import { getPad } from './pad';
-import { S } from './state';
+import { S, online } from './state';
 import { clatter, toggleMigration, togglePerch } from './stroll';
 import { aimed, cycleTarget } from './targeting';
+import { ping } from '../online/match';
 import { playAgain } from '../online/salon';
 import { $ } from '../ui/dom';
 import { toggleMap } from '../ui/map';
@@ -38,6 +39,7 @@ export function press(a: Action): void {
   if (a === 'decoy') dropDecoys();
   if (a === 'power') special();
   if (a === 'target') cycleTarget();
+  if (a === 'ping') ping();
 }
 
 // Clavier. Double appui sur une direction, ou touche « figure » + direction.
@@ -118,7 +120,7 @@ const release = (e: PointerEvent) => {
 };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 
-$('again').onclick = () => S.game === 'coop' ? playAgain() : startBattle(); $('menu').onclick = $('quit').onclick = () => toMenu(); $('resume').onclick = () => pause(false);
+$('again').onclick = () => online() ? playAgain() : startBattle(); $('menu').onclick = $('quit').onclick = () => toMenu(); $('resume').onclick = () => pause(false);
 
 // Manette
 const padPrev: boolean[] = [], wait = new Set<number>();   // wait : boutons déjà tenus au changement d'écran, ignorés jusqu'au relâchement
