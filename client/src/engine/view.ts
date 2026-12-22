@@ -1,6 +1,7 @@
 import { tiles } from './city';
 import { phone } from './device';
 import { camera, fog, renderer } from './scene';
+import { sizeHatching } from '../birds/toon';
 import { LEVELS, newPace, stepPace } from './pace';
 import { setHalo } from './post';
 import { $ } from '../ui/dom';
@@ -16,7 +17,7 @@ tiles.loadSiblings = false;
 let auto = newPace(), density = 1, rich = false;
 function applyPace() {
   const [halo, share] = LEVELS[auto.level];
-  setHalo(halo && rich); renderer.setPixelRatio(density * share);
+  setHalo(halo && rich); renderer.setPixelRatio(density * share); sizeHatching();
 }
 export function pace(dt: number) { if (stepPace(auto, dt)) applyPace(); }
 function setQuality(name: Quality) {

@@ -21,13 +21,13 @@ npm run dev
 | Dossier | Contenu |
 |---|---|
 | `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain ; ambiances dans `mood.ts`, ombre de l'oiseau dans `shadow.ts`, halo dans `post.ts`, qualité automatique dans `pace.ts` |
-| `client/src/birds` | fabrique et animation des oiseaux |
-| `client/src/effects` | particules, traînées, sons |
+| `client/src/birds` | oiseaux : chargement des modèles, matière « bande dessinée » (`toon.ts`), animation. Les `.glb` sont dans `client/public/birds` |
+| `client/src/effects` | particules, onomatopées (`comic.ts`), traînées, sons |
 | `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
-| `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts` |
+| `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts`, la carte dans `map.ts` et son fond vectoriel dans `basemap.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
 | `shared/src` | oiseaux et ennemis, turbo et figures, zones, vagues, communes et lieux (servira aussi au serveur) |
-| `tools` | `communes.mjs` régénère les contours des communes depuis l'API Géo |
+| `tools` | `communes.mjs` régénère les contours des communes depuis l'API Géo ; `birds` fabrique les six oiseaux avec Blender (`python tools/birds/build.py cigogne`) |
 | `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |
 
 ## Mettre en ligne

@@ -63,7 +63,7 @@ export function pause(on: boolean) {
   if (on) focusFirst();
 }
 function gameOver() {
-  S.mode = 'over'; explode(S.pos, 1.4); player.group.visible = false;
+  S.mode = 'over'; explode(S.pos, 1.4, 'BOUM !'); player.group.visible = false;
   const record = S.score > best; if (record) saveBest(S.score);
   $('result').textContent = `Vague ${S.wave} · ${S.score} points${record ? ' · nouveau record !' : ` · record : ${best}`}`;
   setTimeout(() => { if (S.mode === 'over') { $('over').hidden = false; $('hud').hidden = true; ox.clearRect(0, 0, innerWidth, innerHeight); focusFirst(); } }, 1200);

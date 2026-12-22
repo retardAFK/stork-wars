@@ -1,8 +1,7 @@
-import { dummy } from '../birds/factory';
 import { dust, explode, fire, smoke } from '../effects/particles';
 import { pushTrail } from '../effects/trails';
 import { heightAt } from '../engine/heights';
-import { V, Z, rv, segmentHit, tmpA, tmpB } from '../engine/math';
+import { V, Z, dummy, rv, segmentHit, tmpA, tmpB } from '../engine/math';
 import { hurt } from './battle';
 import { damageFoe } from './foes';
 import { foeBolts, myBolts, removeMissile } from './shots';
@@ -41,7 +40,7 @@ export function updateShots(dt: number) {
     }
     m.v.copy(dir).multiplyScalar(speed); prev.copy(p); p.addScaledVector(m.v, dt);
     m.mesh.quaternion.setFromUnitVectors(Z, dir);
-    smoke.spawn(prev, rv(2), m.mine ? 0xd8d4cc : 0x6a4a46, 1.1, 0.8, { grow: 2.5, a: 0.55 });
+    smoke.spawn(prev, rv(2), m.mine ? 0xd8d4cc : 0x6a4a46, 0.55, 0.7, { grow: 1.6, a: 0.5 });
     pushTrail(m.trail, p, 0.9);
     fire.spawn(prev, V(), m.mine ? 0xffb04a : 0xff4020, 1.7, 0.12);
     let boomAt = null;

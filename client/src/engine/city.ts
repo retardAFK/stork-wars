@@ -20,7 +20,7 @@ tiles.setResolution(probe, 160, 160);
 
 // Matière de la ville, sans passe de rendu en plus : textures plus nettes (biais de mipmap), couleurs de l'ambiance,
 // fenêtres allumées à l'heure bleue et ombre de l'oiseau
-const HEAD = `uniform vec3 uTint, uLift; uniform float uSat, uLights;
+const HEAD = `uniform vec3 uTint, uLift; uniform float uSat, uLights, uComic;
   uniform sampler2D uShadow; uniform float uShadowOn; varying vec3 vCity, vShade;
   float cityHash(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`;
 const GRADE = `#ifdef USE_MAP
@@ -35,6 +35,12 @@ const GRADE = `#ifdef USE_MAP
         s *= 1. - a * uShadowOn * mix(.62, .3, min(vShade.z / 350., 1.));
       }
     }
+    // encre et aplats : la ville passe en BD de près, et redevient une photo au loin
+    float near = smoothstep(1500., 250., length(vCity - cameraPosition)) * uComic, tone = dot(s, vec3(.299,.587,.114));
+    float flatTone = (floor(tone * 5.) + smoothstep(.35, .65, fract(tone * 5.)) + .1) / 5.;
+    s *= mix(1., (flatTone + .02) / (tone + .02), .7 * near);
+    s = mix(vec3(dot(s, vec3(.299,.587,.114))), s, 1. + .28 * near);
+    s = mix(s, vec3(.075,.07,.11), smoothstep(.1, .2, fwidth(l)) * .8 * near);
     vec3 lamp = vec3(0.);
     if (uLights > 0.) {                                 // sur les façades, les vitres sombres s'éclairent
       vec3 n = normalize(cross(dFdx(vCity), dFdy(vCity)));

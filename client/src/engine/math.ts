@@ -10,6 +10,7 @@ export const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp;
 export const angleDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 export const Z = V(0, 0, 1);
+export const dummy = new THREE.Object3D();
 
 export const tmpA = V(), tmpB = V(), tmpC = V();
 

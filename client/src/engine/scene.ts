@@ -11,7 +11,6 @@ scene.background = HAZE.clone();
 export const fog = new THREE.Fog(HAZE, 900, 12000);
 scene.fog = fog;
 export const camera = new THREE.PerspectiveCamera(62, 1, 1, 30000);
-export const hemiLight = new THREE.HemisphereLight(), sunLight = new THREE.DirectionalLight(); scene.add(hemiLight, sunLight);   // réglées par mood.ts
 
 const SKY_GLSL = `uniform vec3 sun, zenith, haze, glow, cloudLow, cloudHigh; uniform float time; varying vec3 d;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -35,24 +34,6 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE
   fragmentShader: SKY_GLSL,
 }));
 sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
-
-export interface EnvLook { zenith: number; haze: number; ground: number; glow: [number, number, number] }
-/** Reflets du métal : un petit environnement ciel + sol */
-export function makeEnv(look: EnvLook, sun: THREE.Vector3) {
-  const s = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
-    uniforms: { zenith: { value: new THREE.Color(look.zenith) }, haze: { value: new THREE.Color(look.haze) }, ground: { value: new THREE.Color(look.ground) },
-      glow: { value: new THREE.Vector3(...look.glow) }, sun: { value: sun } },
-    vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 zenith, haze, ground, glow, sun; varying vec3 d; void main(){ vec3 v=normalize(d);
-      vec3 c = v.y>0. ? mix(haze*1.25, zenith*1.2, pow(v.y,.5)) : mix(ground, ground*.25, -v.y);
-      c += glow*2.6*pow(max(dot(v,sun),0.),60.);
-      gl_FragColor=vec4(c,1.); }` }));
-  s.add(ball);
-  const texture = pmrem.fromScene(s).texture;
-  pmrem.dispose(); ball.geometry.dispose(); ball.material.dispose();
-  return texture;
-}
 
 export const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(40000, 48), new THREE.MeshBasicMaterial({ color: 0x8d9a7d }));
 floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = -45; scene.add(floorMesh);
