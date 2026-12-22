@@ -22,7 +22,7 @@ npm run dev
 | `client/src/birds` | fabrique et animation des oiseaux |
 | `client/src/effects` | particules, sons |
 | `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
-| `client/src/ui` | menu, viseur, radar, compteurs |
+| `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
 | `shared/src` | caractéristiques des oiseaux et ennemis, zones, vagues (servira aussi au serveur) |
 | `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |

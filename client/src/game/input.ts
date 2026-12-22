@@ -46,7 +46,7 @@ canvas.addEventListener('pointermove', e => { if (e.pointerId === stick.id) { st
 export const release = (e: PointerEvent) => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } if (e.pointerType !== 'touch') keys.delete('Mouse0'); };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 7, 45); }, { passive: false });
-$('go').onclick = startBattle; $('again').onclick = startBattle; $('menu').onclick = toMenu; $('quit').onclick = toMenu; $('resume').onclick = () => pause(false);
+$('again').onclick = startBattle; $('menu').onclick = toMenu; $('quit').onclick = toMenu; $('resume').onclick = () => pause(false);
 
 export const down = (...c: string[]) => c.some(k => keys.has(k)) ? 1 : 0;
 let padPrev: boolean[] = [];

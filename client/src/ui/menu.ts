@@ -1,19 +1,66 @@
+import '@fontsource-variable/grenze-gotisch';
+import '@fontsource/barlow-semi-condensed/latin-400.css';
+import '@fontsource/barlow-semi-condensed/latin-600.css';
+import './home.css';
 import { ARENES, BIRDS, type BirdKind, type BirdSpec } from '@stork-wars/shared';
 import { toLocal } from '../engine/geo';
 import { hcache } from '../engine/heights';
 import { pickBird } from '../game/player';
 import { S } from '../game/state';
 import { $ } from './dom';
+import { MODES, type Mode } from './modes';
 
+// Zone de combat
 ARENES.forEach(([n], i) => $('arena').append(new Option(n, String(i))));
 function setArena(i: number) { const [, lat, lon] = ARENES[i]; S.arena.copy(toLocal(lat, lon, 0)); }
 setArena(0);
 const arena = $<HTMLSelectElement>('arena');
 arena.onchange = () => { setArena(+arena.value); hcache.clear(); };
 
-for (const [k, b] of Object.entries(BIRDS) as [BirdKind, BirdSpec][]) {
-  const el = document.createElement('button'); el.dataset.k = k;
-  el.innerHTML = `<strong>${b.nom}</strong><span>${b.desc}</span><em>${b.stats}</em>`;
-  el.onclick = () => pickBird(k); $('birds').append(el);
+/** Ligne d'une liste de l'accueil : un bouton, et un détail visible quand le bouton a la classe « on » */
+function choice(list: string, name: string, detail: string, onclick: () => void) {
+  const li = document.createElement('li'), button = document.createElement('button');
+  button.textContent = name; button.onclick = onclick;
+  li.append(button); li.insertAdjacentHTML('beforeend', `<div class="detail">${detail}</div>`);
+  $(list).append(li);
+  return button;
 }
-pickBird('cigogne');
+const mark = (buttons: Iterable<HTMLButtonElement>, chosen?: HTMLButtonElement) => {
+  for (const b of buttons) { b.classList.toggle('on', b === chosen); b.setAttribute('aria-pressed', String(b === chosen)); }
+};
+
+// Modes de jeu
+const go = $<HTMLButtonElement>('go'), modeButtons = new Map<Mode, HTMLButtonElement>();
+function pickMode(mode: Mode) {
+  mark(modeButtons.values(), modeButtons.get(mode));
+  go.textContent = mode.action; go.onclick = () => mode.start?.();
+}
+for (const mode of MODES) {
+  const button = choice('modes', mode.nom, `<p>${mode.desc}</p>`, () => pickMode(mode));
+  if (!mode.start) { button.disabled = true; button.title = mode.desc; button.insertAdjacentHTML('beforeend', ' <small>Bientôt</small>'); }
+  modeButtons.set(mode, button);
+}
+pickMode(MODES.find(m => m.start)!);
+
+// Oiseaux
+const kinds = Object.keys(BIRDS) as BirdKind[], birdButtons = new Map<BirdKind, HTMLButtonElement>();
+const stats = (text: string) => text.split('\n').map(line => {
+  const [name, squares] = line.split(/\s+/), value = squares.split('■').length - 1;
+  return `<dt>${name.replace('Maniab.', 'Agilité')}</dt><dd role="img" aria-label="${value} sur ${squares.length}">${[...squares].map((_, i) => `<i${i < value ? ' class="on"' : ''}></i>`).join('')}</dd>`;
+}).join('');
+function chooseBird(kind: BirdKind) { pickBird(kind); mark(birdButtons.values(), birdButtons.get(kind)); }
+for (const [k, b] of Object.entries(BIRDS) as [BirdKind, BirdSpec][])
+  birdButtons.set(k, choice('birds', b.nom, `<p>${b.desc}</p><dl>${stats(b.stats)}</dl>`, () => chooseBird(k)));
+chooseBird('cigogne');
+
+const turn = (by: number) => chooseBird(kinds[(kinds.indexOf(S.kind) + by + kinds.length) % kinds.length]);
+addEventListener('keydown', e => {
+  if (S.mode !== 'menu' || (e.target as HTMLElement).tagName === 'SELECT') return;
+  if (e.code === 'ArrowRight') turn(1);
+  if (e.code === 'ArrowLeft') turn(-1);
+});
+// Glisser sur l'horloge fait tourner le manège
+let from: number | null = null;
+$('perch').onpointerdown = e => { from = e.clientX; $('perch').setPointerCapture(e.pointerId); };
+$('perch').onpointerup = e => { if (from !== null && Math.abs(e.clientX - from) > 40) turn(e.clientX < from ? 1 : -1); from = null; };
+$('perch').onpointercancel = () => { from = null; };
