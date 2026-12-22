@@ -1,10 +1,11 @@
 // Mode Balade : découverte des communes et des lieux, se poser, se téléporter
 import { COMMUNES, METROPOLE, PLACES, communeAt } from '@stork-wars/shared';
 import * as THREE from 'three';
-import { tone } from '../effects/audio';
+import { burst, tone } from '../effects/audio';
 import { toGeo, toLocal } from '../engine/geo';
 import { hcache, surfaceAt } from '../engine/heights';
-import { angleDiff, damp, fwd } from '../engine/math';
+import { angleDiff, clamp, damp, fwd } from '../engine/math';
+import { camera, scene } from '../engine/scene';
 import { frame } from '../engine/time';
 import { begin } from './battle';
 import { cam } from './camera';
@@ -36,6 +37,28 @@ export function updateStroll() {
   toast(all ? (near.kind === 'lieu' ? 'Tous les lieux sont découverts !' : "Toute l'Eurométropole est découverte !") : `${near.kind === 'lieu' ? 'Lieu découvert' : 'Commune découverte'} : ${near.nom}`, 2600);
   (all ? [523, 659, 784, 1047] : [784, 1047]).forEach((f, i) => tone(f, 0.5, 0.09, 'sine', i * 0.12));
 }
+export function toggleMigration() {
+  if (S.perch) return;
+  S.migration = !S.migration; toast(S.migration ? 'Migration : vol rapide' : 'Vitesse de balade', 1200);
+}
+/** Claquement de bec, le cri de la cigogne */
+export function clatter() { for (let i = 0; i < 16; i++) burst(1900, 0.035, 0.7, 'bandpass', undefined, i * 0.065 + Math.random() * 0.01); }
+
+// Balises : une colonne de lumière sur chaque lieu, verte une fois découvert
+const beacons = new THREE.Group(); beacons.visible = false; scene.add(beacons);
+const column = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); column.translate(0, 0.5, 0);
+for (const p of places) {
+  const m = new THREE.Mesh(column, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  m.position.set(p.pos.x, -40, p.pos.z); beacons.add(m);
+}
+export function drawBeacons() {
+  beacons.visible = S.game === 'balade' && S.mode !== 'menu'; if (!beacons.visible) return;
+  places.forEach((p, i) => {
+    const m = beacons.children[i] as THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>, d = Math.hypot(p.pos.x - camera.position.x, p.pos.z - camera.position.z);
+    const r = clamp(d * 0.0022, 1, 14); m.scale.set(r, 300, r);
+    m.material.color.set(p.found ? 0x5fd08a : 0xffb13d); m.material.opacity = clamp((d - 80) / 700, 0, 1) * 0.45;
+  });
+}
 export function startStroll() {
   here = 'Eurométropole de Strasbourg'; begin('balade');
   toast('Bon vol ! Survole les communes et les lieux pour les découvrir', 3000);
@@ -53,7 +76,7 @@ export function togglePerch() {
   if (S.perch) return takeOff();
   if (S.move) return;
   if (S.pos.y - S.ground > 90) return toast('Descends un peu pour te poser', 1300);
-  S.perch = { down: false }; tone(420, 0.35, 0.08, 'sine', 0, 260);
+  S.perch = { down: false }; S.migration = false; tone(420, 0.35, 0.08, 'sine', 0, 260);
 }
 function takeOff() {
   S.perch = null; S.speed = S.spec.cruise * 0.6; S.pitch = 0.6; tone(300, 0.4, 0.08, 'sine', 0, 620);

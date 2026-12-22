@@ -19,7 +19,7 @@ import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
 import { updateShots } from './game/projectiles';
 import { S, bullets, decoys, foes, missiles } from './game/state';
-import { communes, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
+import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
 import { updateHud } from './ui/hud';
@@ -70,6 +70,7 @@ function render() {
     if (tiles.lruCache.isFull()) tiles.errorTarget = Math.min(tiles.errorTarget * 1.2, 48);
     else if (tiles.errorTarget > baseError && tiles.lruCache.cachedBytes < tiles.lruCache.maxBytesSize * 0.8) tiles.errorTarget = Math.max(baseError, tiles.errorTarget / 1.08);
   }
+  drawBeacons();
   tiles.update();
   renderer.render(scene, camera);
   drawOverlay();

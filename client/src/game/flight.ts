@@ -14,6 +14,7 @@ import { S, stealth } from './state';
 import { flyPerch, strollEdge } from './stroll';
 import { $ } from '../ui/dom';
 
+const MIGRATION = 75;                                          // m/s
 let ahead: number | null = null;
 export function fly(dt: number, inp: Input) {
   const spec = S.spec;
@@ -31,7 +32,7 @@ export function fly(dt: number, inp: Input) {
   } else if (!flyPerch(dt, inp) && !flyMove(dt)) {
     S.yaw += inp.turn * spec.turn * (inp.slow ? 1.35 : 1) * dt;
     S.pitch = damp(S.pitch, inp.dive ? -0.75 : inp.climb * 0.7, 3.5, dt);
-    let target = S.boost ? fast : inp.dive && !low ? fast + 10 : inp.slow ? 14 : spec.cruise;
+    let target = S.boost ? fast : inp.dive && !low ? fast + 10 : inp.slow ? 14 : S.migration ? MIGRATION : spec.cruise;
     S.speed = damp(S.speed, Math.max(9, target - Math.sin(S.pitch) * 12), S.boost ? 2.2 : inp.dive ? 1.4 : 1.1, dt);
   }
   if (!S.move && !S.perch) S.roll = damp(S.roll, -inp.turn * 0.75, 4, dt);

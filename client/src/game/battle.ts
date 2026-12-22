@@ -37,10 +37,11 @@ export function begin(game: typeof S.game) {
   S.mode = 'play'; S.hp = spec.hp; S.missiles = spec.missiles; S.decoys = 3; S.misT = S.decT = S.spCd = S.spOn = S.hurt = S.shake = 0;
   S.score = 0; S.wave = 0; S.next = 3; S.pitch = 0; S.roll = 0; S.speed = spec.cruise; S.yaw = 0;
   S.pos.set(S.arena.x, 150, S.arena.z + 420); S.ground = 0; cam.yaw = 0;
-  S.turbo = newTurbo(); S.charges = newCharges(); S.safe = 0;
+  S.migration = false; S.turbo = newTurbo(); S.charges = newCharges(); S.safe = 0;
   $('start').hidden = $('over').hidden = $('pause').hidden = true; $('hud').hidden = false; document.body.classList.add('flying');
   player.group.scale.setScalar(1.6);
-  $('bname').textContent = spec.nom; $('spname').textContent = spec.sp; $('btn-power').textContent = game === 'balade' ? 'Se poser' : 'Pouvoir';
+  $('bname').textContent = spec.nom; $('spname').textContent = spec.sp; const stroll = game === 'balade';
+  $('btn-power').textContent = stroll ? 'Se poser' : 'Pouvoir'; $('btn-decoy').textContent = stroll ? 'Migrer' : 'Leurre'; $('btn-missile').textContent = stroll ? 'Bec' : 'Missile';
   $('moves').innerHTML = '<b></b>'.repeat(MOVES.charges);
   $('mis').innerHTML = '<b></b>'.repeat(spec.missiles); $('decs').innerHTML = '<b></b>'.repeat(3);
   renderHelp(); $('help').hidden = false; clearTimeout(helpTimer); helpTimer = setTimeout(() => $('help').hidden = true, 12000);

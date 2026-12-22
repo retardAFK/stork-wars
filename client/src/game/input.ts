@@ -5,11 +5,11 @@ import { canvas } from '../engine/scene';
 import { dropDecoys, fireMissile, special } from './actions';
 import { startBattle, toMenu, pause } from './battle';
 import { actionOfKey, autoFire, keyMap, padMap, prefs, setDevice, type Action } from './bindings';
-import { cam } from './camera';
+import { cam, lookAround } from './camera';
 import { startMove } from './moves';
 import { getPad } from './pad';
 import { S } from './state';
-import { togglePerch } from './stroll';
+import { clatter, toggleMigration, togglePerch } from './stroll';
 import { aimed, cycleTarget } from './targeting';
 import { $ } from '../ui/dom';
 import { toggleMap } from '../ui/map';
@@ -27,7 +27,12 @@ export function press(a: Action): void {
   if (S.mode !== 'play') return;
   if (a === 'view') S.view = (S.view + 1) % 3;
   if (a === 'help') $('help').hidden = !$('help').hidden;
-  if (S.game === 'balade') { if (a === 'power') togglePerch(); return; }
+  if (S.game === 'balade') { 
+    if (a === 'power') togglePerch();
+    if (a === 'decoy') toggleMigration();
+    if (a === 'missile') clatter();
+    return;
+  }
   if (a === 'missile') fireMissile();
   if (a === 'decoy') dropDecoys();
   if (a === 'power') special();
@@ -61,12 +66,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 // Souris
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// En Balade, glisser à la souris fait tourner la caméra autour de l'oiseau
+canvas.addEventListener('pointermove', e => { if (S.game === 'balade' && S.mode === 'play' && e.pointerType !== 'touch' && e.buttons & 1) lookAround(e.movementX * -0.006, e.movementY * 0.004); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 7, 45); }, { passive: false });
 
 // Tactile : la moitié gauche de l'écran est un stick, un glissé rapide à droite lance une figure
 document.querySelectorAll<HTMLElement>('[data-act]').forEach(b => {
   const a = b.dataset.act as Action, hold = 'hold' in b.dataset;
   b.addEventListener('contextmenu', e => e.preventDefault());
+  // ouvrir un écran dès l'appui laisserait le relâchement toucher un bouton de cet écran
+  if (a === 'map' || a === 'pause') { b.onclick = () => { setDevice('touch'); press(a); }; return; }
   b.onpointerdown = e => { e.preventDefault(); setDevice(e.pointerType === 'touch' ? 'touch' : 'keys'); b.classList.add('on'); hold ? touch.add(a) : press(a); };
   b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('on'); touch.delete(a); };
 });

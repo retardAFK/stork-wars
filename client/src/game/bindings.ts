@@ -4,7 +4,7 @@ export type Action = 'left' | 'right' | 'up' | 'down' | 'turbo' | 'dive' | 'slow
 export const ACTIONS: Record<Action, string> = {
   left: 'Tourner à gauche', right: 'Tourner à droite', up: 'Monter', down: 'Descendre',
   turbo: 'Turbo', dive: 'Piqué', slow: 'Freiner', figure: 'Figure (avec une direction)',
-  guns: "Plumes d'acier", missile: 'Plume-missile', decoy: 'Leurres', power: 'Pouvoir / se poser', target: 'Changer de cible',
+  guns: "Plumes d'acier", missile: 'Plume-missile / claquer du bec', decoy: 'Leurres / migration', power: 'Pouvoir / se poser', target: 'Changer de cible',
   view: 'Changer de vue', map: 'Carte', pause: 'Pause', mute: 'Couper le son', help: 'Aide',
 };
 /** La première touche est celle qu'on peut réattribuer ; les suivantes restent toujours actives */

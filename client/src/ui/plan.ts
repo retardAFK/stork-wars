@@ -13,7 +13,7 @@ export function ignTile(z: number, x: number, y: number) {
   let img = cache.get(k);
   if (img) { cache.delete(k); cache.set(k, img); }             // garde les plus récentes en fin de liste
   else {
-    img = new Image(); cache.set(k, img); img.src = ignTileURL(z, x, y);
+    img = new Image(); cache.set(k, img); img.onerror = () => setTimeout(() => cache.delete(k), 5000); img.src = ignTileURL(z, x, y);
     if (cache.size > 220) cache.delete(cache.keys().next().value!);
   }
   return img.complete && img.naturalWidth ? img : null;
