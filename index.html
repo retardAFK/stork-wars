@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
-  <script type="module" crossorigin src="./assets/index-BasZ7bZy.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DhOf0XEl.css">
+  <script type="module" crossorigin src="./assets/index-59M_vPni.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C2FHvAdQ.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -44,27 +44,34 @@
 <div id="toast"></div>
 
 <div class="screen" id="start">
-  <div class="card">
-    <h1>Stork Wars</h1>
-    <p>Des vagues d'oiseaux-drones attaquent Strasbourg. Choisis ton oiseau mécanique et tiens le ciel le plus longtemps possible.</p>
-    <div id="birds"></div>
-    <div class="opts">
-      <label>Zone de combat <select id="arena"></select></label>
-      <label>Qualité <select id="quality">
-        <option value="low">Fluide</option><option value="mid" selected>Équilibrée</option><option value="high">Détaillée</option>
-      </select></label>
-    </div>
-    <div class="keys">
-      <div><span>Diriger</span><span><kbd>Z Q S D</kbd> / <kbd>flèches</kbd></span></div>
-      <div><span>Plumes d'acier</span><span><kbd>F</kbd> / clic</span></div>
-      <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
-      <div><span>Plume-missile</span><span><kbd>R</kbd> / clic droit</span></div>
-      <div><span>Piqué</span><span><kbd>Maj</kbd></span></div>
-      <div><span>Leurres / pouvoir</span><span><kbd>G</kbd> / <kbd>E</kbd></span></div>
-    </div>
-    <button class="big" id="go" disabled>Combattre</button>
-    <div id="load">Chargement de la ville…</div>
+  <h1><span>Stork</span> <span>Wars</span></h1>
+  <ul id="modes" aria-label="Mode de jeu"></ul>
+  <div id="perch"></div>
+  <ul id="birds" aria-label="Oiseau"></ul>
+  <div id="launch">
+    <label>Zone de combat <select id="arena"></select></label>
+    <button id="go" disabled>Combattre</button>
+    <div id="load" role="status">Chargement de la ville…</div>
   </div>
+  <div id="tools">
+    <button popovertarget="keys">Commandes</button>
+    <button id="settings-open" hidden>Réglages</button>
+    <select id="quality" aria-label="Qualité des graphismes">
+      <option value="low">Qualité fluide</option><option value="mid" selected>Qualité équilibrée</option><option value="high">Qualité détaillée</option>
+    </select>
+  </div>
+</div>
+<div id="keys" popover>
+  <h2>Commandes</h2>
+  <div class="keys">
+    <div><span>Diriger</span><span><kbd>Z Q S D</kbd> / <kbd>flèches</kbd></span></div>
+    <div><span>Plumes d'acier</span><span><kbd>F</kbd> / clic</span></div>
+    <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
+    <div><span>Plume-missile</span><span><kbd>R</kbd> / clic droit</span></div>
+    <div><span>Piqué</span><span><kbd>Maj</kbd></span></div>
+    <div><span>Leurres / pouvoir</span><span><kbd>G</kbd> / <kbd>E</kbd></span></div>
+  </div>
+  <button popovertarget="keys" popovertargetaction="hide">Fermer</button>
 </div>
 
 <div class="screen" id="pause" hidden>
