@@ -29,7 +29,17 @@ npm run dev
 
 ## Mettre en ligne
 
-Sur un serveur avec Docker, dont les ports 80 et 443 sont libres et vers lequel pointe le domaine :
+### Sur un serveur où Caddy sert déjà d'autres sites
+
+`deploy/install.sh` installe le jeu dans `/var/www/storkwars` et ajoute `/etc/caddy/sites/storkwars.caddy`. Il valide la configuration, vérifie qu'aucun site actif n'en disparaît, recharge Caddy, puis remet l'ancienne configuration si un autre site ne répond plus comme avant. Le site construit est dans la branche `site`.
+
+```bash
+sudo bash deploy/install.sh COMMIT_DE_LA_BRANCHE_SITE
+```
+
+### Sur un serveur vide, avec Docker
+
+Les ports 80 et 443 doivent être libres et le domaine pointer vers le serveur.
 
 ```bash
 git clone https://github.com/retardAFK/stork-wars.git
