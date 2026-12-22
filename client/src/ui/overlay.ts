@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import { D2R } from '../engine/geo';
+import { V, clamp, fwd, tmpA, tmpC } from '../engine/math';
+import { camera } from '../engine/scene';
+import { T } from '../engine/time';
+import { ox } from '../engine/view';
+import { S, foes, missiles } from '../game/state';
+
+const pv = V();
+function project(p: THREE.Vector3) {
+  pv.copy(p).applyMatrix4(camera.matrixWorldInverse);
+  const behind = pv.z > -0.5, vx = pv.x, vy = pv.y;
+  pv.applyMatrix4(camera.projectionMatrix);
+  return { x: (pv.x + 1) / 2 * innerWidth, y: (1 - pv.y) / 2 * innerHeight, behind, vx, vy, on: !behind && Math.abs(pv.x) < 0.96 && Math.abs(pv.y) < 0.92 };
+}
+function line(pts: [number, number][]) { ox.beginPath(); pts.forEach(([x, y], i) => i ? ox.lineTo(x, y) : ox.moveTo(x, y)); ox.stroke(); }
+export function drawOverlay() {
+  const W = innerWidth, H = innerHeight;
+  ox.clearRect(0, 0, W, H);
+  if (S.mode !== 'play' && S.mode !== 'pause') return;
+  // réticule
+  const r = project(tmpC.copy(S.pos).addScaledVector(fwd(S.yaw, S.pitch, tmpA), 220));
+  if (!r.behind) {
+    ox.strokeStyle = 'rgba(255,255,255,.95)'; ox.lineWidth = 2; ox.shadowColor = '#000'; ox.shadowBlur = 3;
+    ox.beginPath(); ox.arc(r.x, r.y, 13, 0, 7); ox.stroke();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line([[r.x + dx * 17, r.y + dy * 17], [r.x + dx * 26, r.y + dy * 26]]);
+    ox.fillStyle = '#fff'; ox.fillRect(r.x - 1.5, r.y - 1.5, 3, 3);
+  }
+  const focal = H / 2 / Math.tan(camera.fov * D2R / 2);
+  ox.font = '600 12px system-ui'; ox.textAlign = 'center';
+  for (const f of foes) {
+    const p = project(f.pos), dist = f.pos.distanceTo(S.pos), sel = f === S.target;
+    if (p.on) {
+      const s = clamp(f.radius * focal / Math.max(1, p.behind ? 1 : camera.position.distanceTo(f.pos)), 13, 80);
+      ox.strokeStyle = f.hit > 0 ? '#fff' : sel && S.lock >= 1 ? '#ff3b2f' : '#ff8a5c'; ox.lineWidth = sel ? 2.5 : 1.6; ox.shadowBlur = 2;
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[p.x + a * s, p.y + b * s * 0.55], [p.x + a * s, p.y + b * s], [p.x + a * s * 0.55, p.y + b * s]]);
+      ox.fillStyle = 'rgba(0,0,0,.55)'; ox.fillRect(p.x - s, p.y - s - 9, s * 2, 4);
+      ox.fillStyle = '#ff5a43'; ox.fillRect(p.x - s, p.y - s - 9, s * 2 * Math.max(0, f.hp / f.max), 4);
+      ox.fillStyle = '#fff'; ox.fillText(`${Math.round(dist)} m`, p.x, p.y + s + 14);
+      if (sel) {
+        if (S.lock >= 1) {
+          line([[p.x, p.y - s - 4], [p.x + s + 4, p.y], [p.x, p.y + s + 4], [p.x - s - 4, p.y], [p.x, p.y - s - 4]]);
+          ox.fillStyle = '#ff5a43'; ox.fillText('VERROUILLÉ', p.x, p.y - s - 16);
+        } else { ox.beginPath(); ox.arc(p.x, p.y, s + 7, -Math.PI / 2, -Math.PI / 2 + S.lock * Math.PI * 2); ox.stroke(); }
+        if (f.type === 'boss') { ox.fillStyle = '#ffd27a'; ox.fillText(f.name, p.x, p.y + s + 28); }
+      }
+    } else {
+      const a = Math.atan2(-p.vy, p.vx), rx = W * 0.4, ry = H * 0.36, x = W / 2 + Math.cos(a) * rx, y = H / 2 + Math.sin(a) * ry;
+      ox.save(); ox.translate(x, y); ox.rotate(a); ox.fillStyle = sel ? '#ff3b2f' : '#ff8a5c'; ox.shadowBlur = 3;
+      ox.beginPath(); ox.moveTo(12, 0); ox.lineTo(-7, -9); ox.lineTo(-3, 0); ox.lineTo(-7, 9); ox.closePath(); ox.fill(); ox.restore();
+    }
+  }
+  let incoming = false;
+  for (const m of missiles) if (!m.mine && m.target === 'player') {
+    incoming = true;
+    const p = project(m.mesh.position);
+    if (p.on) { ox.strokeStyle = '#ffd200'; ox.lineWidth = 2; ox.beginPath(); ox.arc(p.x, p.y, 15, 0, 7); ox.stroke(); }
+  }
+  ox.shadowBlur = 0;
+  if (incoming && T % 0.4 < 0.25) { ox.fillStyle = '#ffd200'; ox.font = '800 20px system-ui'; ox.fillText('⚠ MISSILE ⚠', W / 2, H * 0.68); }
+  if (S.hurt > 0.01 || S.hp < S.spec.hp * 0.25) {
+    const a = Math.max(S.hurt * 0.6, S.hp < S.spec.hp * 0.25 ? 0.18 + 0.1 * Math.sin(T * 6) : 0);
+    const g = ox.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.65);
+    g.addColorStop(0, 'rgba(220,30,20,0)'); g.addColorStop(1, `rgba(220,30,20,${a})`);
+    ox.fillStyle = g; ox.fillRect(0, 0, W, H);
+  }
+}

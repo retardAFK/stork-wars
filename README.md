@@ -1,3 +1,51 @@
 # Stork Wars
 
-Combat en oiseaux mécaniques au-dessus de Strasbourg. Voir `docs/V1.md`.
+Combat en oiseaux mécaniques au-dessus de l'Eurométropole de Strasbourg, dans le navigateur.
+Le cahier des charges est dans [`docs/V1.md`](docs/V1.md).
+
+## Jouer en local
+
+Il faut Node 22.12 ou plus récent.
+
+```
+npm install
+npm run dev
+```
+
+`npm run build` vérifie les types puis génère le site dans `client/dist`.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain |
+| `client/src/birds` | fabrique et animation des oiseaux |
+| `client/src/effects` | particules, sons |
+| `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
+| `client/src/ui` | menu, viseur, radar, compteurs |
+| `client/src/config.ts` | adresses du photomaillage et du plan IGN |
+| `shared/src` | caractéristiques des oiseaux et ennemis, zones, vagues (servira aussi au serveur) |
+| `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |
+
+## Mettre en ligne
+
+### Sur un serveur où Caddy sert déjà d'autres sites
+
+`deploy/install.sh` installe le jeu dans `/var/www/storkwars` et ajoute `/etc/caddy/sites/storkwars.caddy`. Il valide la configuration, vérifie qu'aucun site actif n'en disparaît, recharge Caddy, puis remet l'ancienne configuration si un autre site ne répond plus comme avant. Le site construit est dans la branche `site`.
+
+```bash
+sudo bash deploy/install.sh COMMIT_DE_LA_BRANCHE_SITE
+```
+
+### Sur un serveur vide, avec Docker
+
+Les ports 80 et 443 doivent être libres et le domaine pointer vers le serveur.
+
+```bash
+git clone https://github.com/retardAFK/stork-wars.git
+cd stork-wars
+cp .env.example .env      # puis y écrire le vrai domaine
+docker compose up -d --build
+```
+
+Caddy s'occupe du HTTPS. Mise à jour : `git pull && docker compose up -d --build`.
