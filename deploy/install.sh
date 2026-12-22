@@ -48,6 +48,10 @@ rollback() {
 }
 cat > "$SITE" <<EOF
 $DOMAIN {
+	# serveur de jeu en ligne, installé par game-server.sh
+	handle_path /jeu/* {
+		reverse_proxy 127.0.0.1:2567
+	}
 	root * $BASE/current
 	encode zstd gzip
 	@assets path /assets/*

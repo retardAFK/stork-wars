@@ -22,7 +22,8 @@ import { drawFoe, spawnFoe } from './game/foes';
 import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
 import { drawShots } from './game/projectiles';
-import { S, foes, stealth, world } from './game/state';
+import { S, allies, foes, stealth, world } from './game/state';
+import { netStats, stepCoop } from './online/coop';
 import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
@@ -48,6 +49,10 @@ function fight(dt: number, inp: Input) {
 }
 function simulate(dt: number) {
   const inp = input();
+  if (S.game === 'coop' && S.mode !== 'menu') {               // en ligne, le serveur fait avancer le monde
+    stepCoop(dt, inp); drawShots(); updateParticles(dt); moveCamera(dt); updateTrails(dt); if (S.mode === 'play') setWind(S.down ? 0 : S.speed);
+    return;
+  }
   if (S.mode === 'play') {
     S.hurt = Math.max(0, S.hurt - dt * 1.5);
     fly(dt, inp);
@@ -82,7 +87,7 @@ function render() {
 }
 /** Un pas de jeu sans affichage, pour les essais automatiques */
 function sim(dt: number) {
-  if (S.mode !== 'pause') tick(dt);
+  if (S.mode !== 'pause' || S.game === 'coop') tick(dt);
   simulate(dt);
   pumpHeights();
 }
@@ -92,7 +97,7 @@ function step(dt: number) {
   render();
 }
 const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, 0.05)); });
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, S.game === 'coop' ? 0.25 : 0.05)); });
 
 // Accès depuis la console du navigateur et les essais automatiques
-(window as any).__game = { S, foes, world, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, heightAt, hurt: (dmg: number) => damage(world, S, dmg, foes[0] ?? S, S.pos), toLocal, toGeo, get player() { return player; }, BIRDS };
+(window as any).__game = { S, foes, allies, netStats, world, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, heightAt, hurt: (dmg: number) => damage(world, S, dmg, foes[0] ?? S, S.pos), toLocal, toGeo, get player() { return player; }, BIRDS };

@@ -8,7 +8,7 @@ import { gameOver } from './battle';
 import { device, hint } from './bindings';
 import { killFoe } from './foes';
 import { rumble } from './pad';
-import { S, world, type Foe } from './state';
+import { S, foes, world, type Foe, type Machine } from './state';
 import { toast } from '../ui/toast';
 
 const at = (p: Vec, up = 0) => V(p.x, p.y + up, p.z);
@@ -44,11 +44,15 @@ world.emit = (e: GameEvent) => {
     shout(at(e.by.pos, 4), 'ZIP !', 5);
     if (e.by === S) { toast('Missile esquivé !', 1100); tone(700, 0.25, 0.12, 'sine', 0, 1400); }
   } else if (e.type === 'hit') {
-    if (e.who !== S) { (e.who as Foe).hit = 0.15; sparks(at(e.at), 8); if (e.by === S) clang(); return; }
+    if (e.who !== S) { (e.who as Machine).hit = 0.15; sparks(at(e.at), 8); if (e.by === S) clang(); return; }
     if (S.kind === 'cigogne' && S.spOn > 0) tone(300, 0.15, 0.08, 'triangle');
     S.hurt = Math.min(1, S.hurt + e.dmg / 22); S.shake = Math.min(1, S.shake + e.dmg / 30);
     rumble(e.dmg / 14, 140); sparks(S.pos, 5, 25); burst(1400, 0.12, 0.25);
-  } else if (e.type === 'kill') e.who === S ? gameOver() : killFoe(e.who as Foe);
+  } else if (e.type === 'kill') {
+    if (foes.includes(e.who as Foe)) killFoe(e.who as Foe, e.by);
+    else if (S.game !== 'coop') gameOver();
+    else explode(at(e.who.pos), 1.1, e.who === S ? 'BOUM !' : 'KRAK !');
+  }
   else if (e.type === 'claw') { sparks(at(e.who.pos), 50, 70); shout(at(e.who.pos), 'SKRITCH !', 9); clang(); clang(); if (e.by === S || e.who === S) S.shake = 0.6; }
   else if (e.type === 'boom') explode(at(e.at), 0.55);
   else dust(at(e.at));

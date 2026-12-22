@@ -19,7 +19,6 @@ export function movePuffs(f: Fighter) {
   for (const s of [-1, 1]) fire.spawn(V(f.pos.x, f.pos.y, f.pos.z).add(V(Math.cos(f.yaw) * s * 3 * Math.cos(f.roll), s * -3 * Math.sin(f.roll), Math.sin(f.yaw) * s * 3 * Math.cos(f.roll))), rv(1), 0xdff1ff, 0.55, 0.55, { a: 0.55 });
 }
 export function fly(dt: number, inp: Input) {
-  const spec = S.spec;
   stepStocks(S, inp, dt); movePuffs(S);
   if (!flyPerch(dt, inp)) steer(world, S, inp, dt, S.migration ? MIGRATION : undefined);
   if (frame % 3 === 0) sense(S, surfaceAt);
@@ -32,7 +31,11 @@ export function fly(dt: number, inp: Input) {
   $('warn').hidden = edge.off <= 0;
   if (edge.off > 0) $('warn').textContent = stroll ? "Fin de l'Eurométropole" : 'Tu quittes la zone de combat';
 
-  const g = player.group;
+  drawPlayer(dt, inp);
+}
+/** Dessine l'oiseau du joueur, ses réacteurs et ses traînées */
+export function drawPlayer(dt: number, inp: Pick<Input, 'climb' | 'dive'>) {
+  const spec = S.spec, g = player.group;
   g.visible = true; g.position.copy(S.pos); g.rotation.set(S.pitch, -S.yaw, S.roll);
   const down = !!S.perch?.down;
   g.position.y += down ? Math.sin(T * 1.6) * 0.02 : 0;

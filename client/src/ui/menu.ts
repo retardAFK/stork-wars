@@ -9,6 +9,8 @@ import { pickBird } from '../game/player';
 import { S } from '../game/state';
 import { $ } from './dom';
 import { MODES, type Mode } from './modes';
+import { bindHome, openSalon } from '../online/salon';
+import { toast } from './toast';
 
 // Zone de combat
 ARENES.forEach(([n], i) => $('arena').append(new Option(n, String(i))));
@@ -43,6 +45,17 @@ function levelPicker() {
   show(); return box;
 }
 
+/** Un mode en ligne s'ouvre dès que son serveur répond, et se ferme s'il s'arrête */
+async function watch(mode: Mode, block: (why: string | null) => void) {
+  const invite = new URLSearchParams(location.search).get('salon')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0];
+  for (let first = true; ; first = false) {
+    if (S.mode === 'menu' && !document.hidden) {
+      const why = await mode.blocked!(); block(why); if (why !== null && modeButtons.get(mode)?.classList.contains('on')) pickMode(MODES[0]);
+      if (first && invite) { history.replaceState(null, '', location.pathname); if (why === null) { pickMode(mode); openSalon(invite); } else toast('Le jeu en ligne n’est pas disponible pour le moment', 3000); }
+    }
+    await new Promise(r => setTimeout(r, 30000));
+  }
+}
 // Modes de jeu
 const go = $<HTMLButtonElement>('go'), modeButtons = new Map<Mode, HTMLButtonElement>();
 function pickMode(mode: Mode) {
@@ -51,7 +64,9 @@ function pickMode(mode: Mode) {
 }
 for (const mode of MODES) {
   const button = choice('modes', mode.nom, `<p>${mode.desc}</p>`, () => pickMode(mode));
-  if (!mode.start) { button.disabled = true; button.title = mode.desc; button.firstElementChild!.insertAdjacentHTML('beforeend', ' <small>Bientôt</small>'); }
+  const note = document.createElement('small'), block = (why: string | null) => { button.disabled = why !== null; button.title = why === null ? '' : mode.desc; note.textContent = why ?? ''; note.hidden = why === null; };
+  button.firstElementChild!.append(' ', note); block(mode.start && !mode.blocked ? null : mode.blocked ? '' : 'Bientôt');
+  if (mode.blocked) watch(mode, block);
   if (mode.bots) button.nextElementSibling!.append(levelPicker());
   modeButtons.set(mode, button);
 }
@@ -70,6 +85,7 @@ for (const [k, b] of Object.entries(BIRDS) as [BirdKind, BirdSpec][]) {
   button.prepend(portrait); birdButtons.set(k, button);
 }
 chooseBird('cigogne');
+bindHome({ pickBird: chooseBird, pickArena: i => { if (+arena.value !== i) { arena.value = String(i); setArena(i); hcache.clear(); } } });
 
 const turn = (by: number) => chooseBird(kinds[(kinds.indexOf(S.kind) + by + kinds.length) % kinds.length]);
 addEventListener('keydown', e => {

@@ -4,12 +4,16 @@ import { type Skill } from './brain.ts';
 import { heading, vec } from './vec.ts';
 import { type Fighter, type World } from './world.ts';
 
-export function waveList(n: number): FoeType[] {
-  const some = (type: FoeType, count: number) => Array<FoeType>(Math.floor(count)).fill(type);
-  if (n <= 2) return some('corbeau', n * 2 + 1);
-  if (n % 3 === 0) return [...some('boss', Math.min(1 + n / 9, 4)), ...some('corbeau', Math.min(1 + n / 3, 6))];
-  return [...some('vautour', Math.min((n - 1) / 3, 4)), ...some('corbeau', Math.min(2 + n / 2, 8))];
+/** Ennemis d'une vague. À plusieurs joueurs ils sont plus nombreux, sans suivre tout à fait : l'entraide compte aussi. */
+export function waveList(n: number, players = 1): FoeType[] {
+  const k = 1 + (players - 1) * 0.75, some = (type: FoeType, count: number) => Array<FoeType>(Math.floor(Math.floor(count) * k + 0.01)).fill(type);
+  const list = n <= 2 ? some('corbeau', n * 2 + 1)
+    : n % 3 === 0 ? [...some('boss', Math.min(1 + n / 9, 4)), ...some('corbeau', Math.min(1 + n / 3, 6))]
+    : [...some('vautour', Math.min((n - 1) / 3, 4)), ...some('corbeau', Math.min(2 + n / 2, 8))];
+  return list.slice(0, MOST);
 }
+/** Au plus, pour que les téléphones suivent */
+const MOST = 20;
 /** Au fil des vagues, les pilotes deviennent plus pressants sans dépasser le niveau « Difficile » en agressivité */
 export const waveSkill = (s: Skill, n: number): Skill => ({ ...s, nerve: Math.min(1, s.nerve + 0.03 * (n - 1)) });
 /** Arrivée des ennemis d'une vague devant un joueur */

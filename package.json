@@ -2,13 +2,14 @@
   "name": "stork-wars",
   "private": true,
   "type": "module",
-  "workspaces": ["client", "shared"],
+  "workspaces": ["client", "shared", "server"],
   "engines": { "node": ">=22.12" },
   "scripts": {
     "dev": "npm run dev -w client",
-    "build": "npm run build -w client",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build -w client && npm run build -w server",
     "preview": "npm run preview -w client",
-    "test": "node --test \"shared/src/*.test.ts\" \"client/src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p client"
+    "test": "node --test \"shared/src/*.test.ts\" \"client/src/**/*.test.ts\" \"server/src/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p client && tsc --noEmit -p server"
   }
 }
