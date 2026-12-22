@@ -6,3 +6,5 @@ export const ignTileURL = (z: number, x: number, y: number) => 'https://data.geo
   `&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
 /** Géocodage de la Géoplateforme (adresses, rues, communes et lieux) */
 export const GEOCODE = 'https://data.geopf.fr/geocodage/search';
+/** Plan IGN en tuiles vectorielles, pour la carte dessinée */
+export const IGN_VECTOR = 'https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf';

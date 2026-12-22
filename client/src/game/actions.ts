@@ -1,10 +1,11 @@
 import { burst, tone } from '../effects/audio';
-import { fire } from '../effects/particles';
+import { shout } from '../effects/comic';
+import { fire, shockwave } from '../effects/particles';
 import { V, fwd, rv, tmpB, tmpC } from '../engine/math';
 import { launch, shoot } from './shots';
 import { rumble } from './pad';
 import { aimCone } from './targeting';
-import { S, decoys, missiles, type Decoy } from './state';
+import { S, decoys, foes, missiles, type Decoy } from './state';
 import { toast } from '../ui/toast';
 
 export function fireGuns() {
@@ -44,6 +45,18 @@ export function dropDecoys() {
   for (const m of missiles) if (!m.mine && m.mesh.position.distanceTo(S.pos) < 320) m.target = d;
   burst(3200, 0.35, 0.3);
 }
+const CROW = { reach: 380, heal: 0.3 };
+/** Chant du coq : répare une partie de la coque, dérègle les missiles proches et fait rompre les ennemis */
+function crow() {
+  S.hp = Math.min(S.spec.hp, S.hp + S.spec.hp * CROW.heal);
+  let lost = 0;
+  for (const m of missiles) if (!m.mine && m.mesh.position.distanceTo(S.pos) < CROW.reach) { if (m.target) lost++; m.target = null; m.v.add(rv(50)); }
+  for (const f of foes) if (f.pos.distanceTo(S.pos) < CROW.reach) { f.state = 'break'; f.stT = 0; f.burst = 0; f.cd = Math.max(f.cd, 2); }
+  for (let i = 0; i < 4; i++) shockwave(S.pos, 60 + i * 45, i % 2 ? 0xffffff : 0xffc83d, 0.5 + i * 0.22, 0.6);
+  [[523, 0], [659, 0.13], [784, 0.26], [1047, 0.4]].forEach(([f, at], i) => tone(f, i === 3 ? 0.75 : 0.16, 0.13, 'sawtooth', at, i === 3 ? 700 : f * 1.12));
+  shout(tmpC.copy(S.pos).addScaledVector(S.vel, 0.5).setY(S.pos.y + 6), 'COCORICO !', 9);
+  toast(lost ? `Cocorico ! ${lost} missile${lost > 1 ? 's' : ''} déréglé${lost > 1 ? 's' : ''}` : 'Cocorico ! Coque réparée', 1500);
+}
 export function special() {
   if (S.mode !== 'play' || S.spCd > 0) return;
   const spec = S.spec;
@@ -56,4 +69,5 @@ export function special() {
   S.spOn = spec.dur; S.spCd = spec.cd;
   if (S.kind === 'cigogne') { tone(220, 0.6, 0.18, 'triangle', 0, 440); toast('Blindage activé', 1200); }
   if (S.kind === 'chouette') { tone(900, 0.7, 0.12, 'sine', 0, 180); toast('Éclipse : tu as disparu des radars', 1600); for (const m of missiles) if (!m.mine) m.target = null; }
+  if (S.kind === 'coq') crow();
 }

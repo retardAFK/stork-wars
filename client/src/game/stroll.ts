@@ -81,6 +81,8 @@ export function togglePerch() {
 function takeOff() {
   S.perch = null; S.speed = S.spec.cruise * 0.6; S.pitch = 0.6; tone(300, 0.4, 0.08, 'sine', 0, 620);
 }
+/** Hauteur du corps au-dessus des pattes posées */
+const FEET = { cigogne: 2.5, faucon: 1.15, chouette: 0.95, coq: 1.6 };
 /** Vol pendant l'atterrissage et au repos ; faux si l'oiseau vole */
 export function flyPerch(dt: number, inp: Input) {
   const p = S.perch; if (!p) return false;
@@ -89,7 +91,7 @@ export function flyPerch(dt: number, inp: Input) {
   S.yaw += inp.turn * (p.down ? 1 : 0.5) * dt;
   S.pos.x += Math.sin(S.yaw) * S.speed * dt; S.pos.z -= Math.cos(S.yaw) * S.speed * dt; S.vel.set(0, 0, 0);
   const h = surfaceAt(S.pos.x, S.pos.z); if (h !== null) S.ground = h;
-  const feet = S.ground + (S.kind === 'cigogne' ? 1.6 : 0.95), gap = S.pos.y - feet;
+  const feet = S.ground + FEET[S.kind], gap = S.pos.y - feet;
   S.pos.y -= gap < 0 ? gap * Math.min(1, 12 * dt) : Math.min(gap, Math.max(1.2, Math.min(18, gap * 1.6)) * dt);
   if (!p.down && Math.abs(gap) < 0.15 && S.speed < 1) { p.down = true; S.speed = 0; }
   return true;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { boom } from './audio';
+import { clearShouts, shout, updateShouts } from './comic';
 import { D2R } from '../engine/geo';
 import { V, rv } from '../engine/math';
 import { smokeLight } from '../engine/mood';
@@ -25,12 +26,16 @@ function particleSystem(max: number, additive: boolean, order: number) {
     uniforms: { scale: { value: 500 }, puff: { value: puffTex }, light: smokeLight },
     vertexShader: `attribute float size, alpha; attribute vec3 color; uniform float scale; varying vec3 vc; varying float va; varying vec2 vr;
       void main(){ vc=color; va=alpha; float r=float(gl_VertexID)*2.4; vr=vec2(cos(r),sin(r));
-        vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(size*scale/max(1.,-mv.z), 400.); }`,
-    // feu : disque lumineux ; fumée : volute éclairée par le haut
+        vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(size*scale/max(1.,-mv.z), 400.);
+        ${additive ? '' : 'va*=smoothstep(5., 18., -mv.z);   // la fumée s\'efface devant la caméra'}
+      }`,
+    // feu : disque lumineux ; fumée : volute de BD, en deux tons et cernée d'encre
     fragmentShader: `uniform sampler2D puff; uniform vec3 light; varying vec3 vc; varying float va; varying vec2 vr;
       void main(){ vec2 q=gl_PointCoord-.5; float d=length(q); if(d>.5) discard;
         ${additive ? 'gl_FragColor=vec4(vc*1.5, va*smoothstep(.5,.05,d));'
-          : 'float n=texture2D(puff, mat2(vr.x,vr.y,-vr.y,vr.x)*q*.9+.5).r; float a=smoothstep(.5,.1,d+(.5-n)*.42); gl_FragColor=vec4(vc*light*(.72-q.y*.7+n*.25), va*a);'}
+          : `float n=texture2D(puff, mat2(vr.x,vr.y,-vr.y,vr.x)*q*.9+.5).r, e=.44-d-(.5-n)*.3; if(e<0.) discard;
+            vec3 c=vc*mix(light, vec3(1.), step(vc.b*4., vc.r)); c*=q.y-q.x*.4+(.5-n)*.5>.07?.62:1.;   // deux tons, ombre dessous
+            gl_FragColor=vec4(mix(vec3(.01,.008,.014), c, smoothstep(.02,.045,e)), min(1., va*1.7));`}
         #include <colorspace_fragment>
       }` });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = order; scene.add(pts);
@@ -109,13 +114,13 @@ export function shockwave(p: THREE.Vector3, size: number, color = 0xffd9a0, time
 }
 /** Fait avancer toutes les particules */
 export function updateParticles(dt: number) {
-  fire.update(dt); smoke.update(dt); streaks.update(dt);
+  fire.update(dt); smoke.update(dt); streaks.update(dt); updateShouts(dt);
   for (const r of rings) if (r.s.visible) {
     r.t += dt / r.time; r.s.visible = r.t < 1; const k = 1 - (1 - r.t) ** 3;
     r.s.scale.setScalar(Math.max(0.01, r.size * k)); r.s.material.opacity = r.a * (1 - r.t);
   }
 }
-export function clearParticles() { fire.clear(); smoke.clear(); streaks.clear(); for (const r of rings) r.s.visible = false; }
+export function clearParticles() { fire.clear(); smoke.clear(); streaks.clear(); clearShouts(); for (const r of rings) r.s.visible = false; }
 
 export function sparks(p: THREE.Vector3, n = 10, speed = 40) {
   fire.spawn(p, V(), 0xffe2b0, 1.8, 0.08);
@@ -129,13 +134,14 @@ export function damageSmoke(p: THREE.Vector3, v: THREE.Vector3, harm: number, sc
   smoke.spawn(p, rv(2).addScaledVector(v, 0.15), harm > 0.75 ? 0x33302e : 0x77726c, 0.8 * scale, 1.1 + Math.random() * 0.7, { drag: 1, grow: 3, a: 0.5 });
   if (harm > 0.75 && Math.random() < 0.5) fire.spawn(p, rv(3).addScaledVector(v, 0.6), 0xff7a1a, 0.7 * scale, 0.22, { grow: 0.6, a: 0.8 });
 }
-export function explode(p: THREE.Vector3, scale = 1) {
+export function explode(p: THREE.Vector3, scale = 1, word = '') {
   fire.spawn(p, V(), 0xfff2c8, 18 * scale, 0.16, { grow: 0.8 }); shockwave(p, 34 * scale);
-  for (let i = 0; i < 34; i++) fire.spawn(p, rv(24 * scale), [0xff7a1a, 0xffb23d, 0xff4a12][i % 3], 3.4 * scale, 0.3 + Math.random() * 0.5, { drag: 2.8, grow: 1.1, a: 0.85 });
   for (let i = 0; i < 26; i++) streaks.spawn(p, rv(95 * scale), i % 4 ? 0xffb040 : 0xfff0c8, 0.5 + Math.random() * 0.9);
+  for (let i = 0; i < 16; i++) smoke.spawn(p, rv(13 * scale).add(V(0, 3, 0)), i % 3 ? 0x5a5866 : 0x33313d, 4.4 * scale, 1 + Math.random() * 1.3, { drag: 1.6, grow: 1.3, a: 0.9 });
   for (let i = 0; i < 6; i++) {                                // débris qui retombent en laissant de la fumée
-    const v = rv(46 * scale); for (let k = 0; k < 6; k++) smoke.spawn(V().copy(p).addScaledVector(v, k * 0.05), V().copy(v).multiplyScalar(0.5), 0x4a4542, (1.5 - k * 0.15) * scale, 0.7 + k * 0.12, { drag: 2, g: 6, grow: 1.6, a: 0.5 });
+    const v = rv(46 * scale); for (let k = 0; k < 5; k++) smoke.spawn(V().copy(p).addScaledVector(v, k * 0.05), V().copy(v).multiplyScalar(0.5), 0x4a4854, (1.5 - k * 0.18) * scale, 0.5 + k * 0.12, { drag: 2, g: 6, grow: 0.8, a: 0.9 });
   }
-  for (let i = 0; i < 22; i++) smoke.spawn(p, rv(15 * scale).add(V(0, 3, 0)), i % 3 ? 0x5a5450 : 0x2f2b29, 4 * scale, 1.5 + Math.random() * 1.6, { drag: 1.6, grow: 2.2, a: 0.55 });
+  for (let i = 0; i < 20; i++) smoke.spawn(p, rv(26 * scale), [0xe33a22, 0xff7a1a, 0xffc83d][i % 3], (4.2 - i % 3) * scale, 0.35 + Math.random() * 0.4, { drag: 2.8, grow: 0.7, a: 1 });
+  if (word) shout(p, word, 12 * scale);
   boom(p.distanceTo(S.pos));
 }

@@ -15,6 +15,8 @@ export interface Foe {
   cd: number; burst: number; shotT: number; mcd: number;
   /** Traînées du bout des ailes, pour les as */
   trails: ReturnType<typeof newTrail>[];
+  /** Point rouge qui le signale au loin */
+  eye: THREE.Sprite;
 }
 interface State {
   mode: 'menu' | 'play' | 'pause' | 'over'; game: 'survie' | 'balade'; kind: BirdKind; spec: BirdSpec;

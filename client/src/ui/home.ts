@@ -22,12 +22,10 @@ const birds = (Object.keys(BIRDS) as BirdKind[]).map((kind, i) => {
 let turn = -2.6, last = 0;
 const perch = $('perch'), go = $<HTMLButtonElement>('go'), load = $('load');
 
-// Portraits des boutons d'oiseaux, dessinés avec les vrais modèles. Refaits deux fois, si un modèle arrive après coup.
-const studio = new THREE.Scene(), lens = new THREE.PerspectiveCamera(24, 1.6, 0.1, 60), shots = [0, 4, 12];
-{
-  const key = new THREE.DirectionalLight(0xfff4e0, 2.6); key.position.set(-4, 7, 5);
-  studio.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.6), key);
-}
+// Portraits des boutons d'oiseaux, dessinés avec les vrais modèles, et refaits chaque fois qu'un modèle finit de charger
+const studio = new THREE.Scene(), lens = new THREE.PerspectiveCamera(24, 1.6, 0.1, 60);
+let dirty = false;
+for (const { bird } of birds) bird.onReady = () => { dirty = true; };
 function drawPortraits() {
   const w = 320, h = 200, target = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), px = new Uint8Array(w * h * 4);
   const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), before = renderer.getRenderTarget();
@@ -53,7 +51,7 @@ function drawPortraits() {
 export function hideHome() { stage.visible = false; }
 export function renderHome() {
   const dt = clamp(T - last, 0, 0.05); last = T;
-  if (T >= shots[0]) { shots.shift(); drawPortraits(); }
+  if (dirty) { dirty = false; drawPortraits(); }
   const c = S.arena, a = (still.matches ? 0 : T * 0.06) + 0.6;
   camera.position.set(c.x + Math.sin(a) * 430, 235, c.z + Math.cos(a) * 430);
   camera.fov = FOV; camera.updateProjectionMatrix();

@@ -1,12 +1,11 @@
 import { BIRDS, type BirdKind } from '@stork-wars/shared';
 import * as THREE from 'three';
-import { makeBird, type Bird } from '../birds/factory';
+import { disposeBird, makeBird, type Bird } from '../birds/factory';
 import { scene } from '../engine/scene';
 import { castShadow } from '../engine/shadow';
 import { S } from './state';
 
-type Player = Bird & { mats: THREE.Material[] };
-export let player: Player, playerShield: THREE.Mesh | null = null;
+export let player: Bird, playerShield: THREE.Mesh | null = null;
 
 /** Bouclier de la cigogne, créé au premier vol */
 export function getShield() {
@@ -18,13 +17,9 @@ export function getShield() {
 }
 export function pickBird(kind: BirdKind) {
   S.kind = kind; S.spec = BIRDS[kind];
-  if (player) scene.remove(player.group);
+  if (player) disposeBird(player);
   if (playerShield) { scene.remove(playerShield); playerShield = null; }
-  player = { ...makeBird(kind), mats: [] }; player.group.scale.setScalar(1.6); scene.add(player.group);
-  // matériaux propres au joueur, pour pouvoir les rendre translucides (Éclipse)
-  const clones = new Map<THREE.Material, THREE.Material>();
-  player.group.traverse(o => { if (o instanceof THREE.Mesh) { if (!clones.has(o.material)) clones.set(o.material, o.material.clone()); o.material = clones.get(o.material); } });
-  castShadow(player.group);
-  player.mats = [...clones.values()];
+  const bird = player = makeBird(kind); bird.group.scale.setScalar(1.6); scene.add(bird.group);
+  castShadow(bird.group); bird.onReady = () => castShadow(bird.group);
   document.querySelectorAll<HTMLElement>('#birds button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
 }

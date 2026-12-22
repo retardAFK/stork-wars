@@ -1,7 +1,7 @@
 import { ARENA_R, TURBO, stepCharges, stepTurbo } from '@stork-wars/shared';
-import * as THREE from 'three';
-import { animateBird, materials, wingTip } from '../birds/factory';
+import { animateBird, wingTip } from '../birds/factory';
 import { clang } from '../effects/audio';
+import { shout } from '../effects/comic';
 import { fire, sparks } from '../effects/particles';
 import { newTrail, pushTrail } from '../effects/trails';
 import { surfaceAt } from '../engine/heights';
@@ -28,7 +28,7 @@ export function fly(dt: number, inp: Input) {
     const d = tmpA.copy(t.pos).addScaledVector(t.vel, 0.12).sub(S.pos), l = d.length();
     S.yaw = Math.atan2(d.x, -d.z); S.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); S.speed = 135;
     if (l < t.radius + 6) {
-      sparks(t.pos, 50, 70); clang(); clang(); S.shake = 0.6; S.dash = null; S.spOn = 0; S.speed = fast; S.pitch = 0.35;
+      sparks(t.pos, 50, 70); shout(t.pos, 'SKRITCH !', 9); clang(); clang(); S.shake = 0.6; S.dash = null; S.spOn = 0; S.speed = fast; S.pitch = 0.35;
       damageFoe(t, 95, t.pos);
     } else if (t.dead || S.dash.t > 2.8) { S.dash = null; S.spOn = 0; }
   } else if (!flyPerch(dt, inp) && !flyMove(dt)) {
@@ -66,14 +66,14 @@ export function fly(dt: number, inp: Input) {
   animateBird(player, dt, down ? 0 : S.perch ? 1 : S.boost || inp.climb > 0.3 ? 1 : 0.45 + 0.3 * Math.max(0, Math.sin(T * 0.7)), S.dash || down ? 1 : S.move ? 0.7 : inp.dive ? 0.9 : 0, S.boost || !!S.dash);
   if (S.boost || S.dash) {
     const right = V(Math.cos(S.yaw), 0, Math.sin(S.yaw));
-    for (const s of [-1, 1]) fire.spawn(S.pos.clone().addScaledVector(right, s * 0.3).addScaledVector(S.vel, -1.5 / Math.max(1, S.speed)), rv(2), materials(S.kind).color, 0.7, 0.22, { a: 0.7 });
+    for (const s of [-1, 1]) fire.spawn(S.pos.clone().addScaledVector(right, s * 0.3).addScaledVector(S.vel, -1.5 / Math.max(1, S.speed)), rv(2), player.glow, 0.7, 0.22, { a: 0.7 });
   }
   const hide = stealth();
   g.updateMatrixWorld();
   const wake = hide || S.perch ? 0 : clamp(Math.abs(S.roll) * 0.45 + (S.speed / spec.cruise - 1) * 0.6 + (S.move ? 0.6 : 0) - 0.12, 0, 0.7);
   tips.forEach((t, i) => pushTrail(t, wingTip(player, i as 0 | 1, tmpA), wake));
-  for (const m of player.mats) { if (m.transparent !== hide) { m.transparent = hide; m.needsUpdate = true; } m.opacity = hide ? 0.22 : 1; m.depthWrite = !hide; }
-  player.group.traverse(o => { if (o instanceof THREE.Sprite) o.visible = !hide; });
+  player.toon.setOpacity(hide ? 0.25 : 1);
+  for (const j of player.jets) j.visible = !hide;
   if (S.kind === 'cigogne') {
     const shield = getShield();
     shield.visible = S.spOn > 0; shield.position.copy(S.pos); shield.rotation.y += dt * 1.5; shield.rotation.x += dt * 0.7;

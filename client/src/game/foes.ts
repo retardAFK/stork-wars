@@ -1,10 +1,10 @@
 import { ARENA_R, BIRDS, FOES, TURBO, type BirdKind, type FoeType } from '@stork-wars/shared';
-import * as THREE from 'three';
-import { animateBird, makeBird, wingTip, type Bird } from '../birds/factory';
-import { type PaletteName } from '../birds/palette';
+import type * as THREE from 'three';
+import { animateBird, disposeBird, makeBird, wingTip } from '../birds/factory';
+import { withModel, type Species } from '../birds/models';
 import { burst, clang, tone } from '../effects/audio';
 import { glowSprite } from '../effects/glow';
-import { damageSmoke, explode, fire, sparks } from '../effects/particles';
+import { damageSmoke, explode, sparks } from '../effects/particles';
 import { endTrail, newTrail, pushTrail } from '../effects/trails';
 import { heightAt } from '../engine/heights';
 import { V, angleDiff, clamp, damp, fwd, rv, tmpA, tmpB, tmpC } from '../engine/math';
@@ -15,36 +15,33 @@ import { launch, shoot } from './shots';
 import { S, foes, stealth, type Foe } from './state';
 import { toast } from '../ui/toast';
 
+// Chargés d'avance : un ennemi ne doit jamais arriver invisible
+for (const kind of ['corbeau', 'vautour'] as const) withModel(kind, () => {});
+
 export function spawnFoe(type: FoeType) {
   const base = FOES[type], k = S.wave - 1;
   const def = { ...base, hp: base.hp * (1 + 0.07 * k), dmg: base.dmg * (1 + 0.09 * k), cd: base.cd * Math.max(0.5, 1 - 0.05 * k) };
-  let kind: BirdKind = 'faucon', pal: PaletteName = 'corbeau';
-  if (type === 'vautour') { kind = 'chouette'; pal = 'vautour'; }
-  if (type === 'boss') { const others = (Object.keys(BIRDS) as BirdKind[]).filter(k => k !== S.kind); kind = others[Math.floor(S.wave / 3) % others.length]; pal = 'rouge'; }
-  const bird = makeBird(kind, pal); bird.group.scale.setScalar(def.scale); scene.add(bird.group);
-  const eye = glowSprite(0xff3322, 1); eye.material.sizeAttenuation = false; eye.scale.setScalar(0.022); eye.material.depthTest = false; eye.material.opacity = 0.75;
-  eye.scale.setScalar(0.022 / def.scale); bird.group.add(eye);
+  let kind: Species = type === 'vautour' ? 'vautour' : 'corbeau';
+  if (type === 'boss') { const others = (Object.keys(BIRDS) as BirdKind[]).filter(k => k !== S.kind); kind = others[Math.floor(S.wave / 3) % others.length]; }
+  const bird = makeBird(kind, type === 'boss'); bird.group.scale.setScalar(def.scale); scene.add(bird.group);
+  const eye = glowSprite(0xff3322, 1); eye.material.sizeAttenuation = false; eye.material.depthTest = false;
+  eye.scale.setScalar(0.014 / def.scale); bird.group.add(eye);
   const a = S.yaw + (Math.random() - 0.5) * 2.2, d = 420 + Math.random() * 260;
   const pos = V(S.pos.x + Math.sin(a) * d, Math.max(70, S.pos.y + Math.random() * 90 - 25), S.pos.z - Math.cos(a) * d);
   const off = V(pos.x - S.arena.x, 0, pos.z - S.arena.z);
   if (off.length() > ARENA_R) { off.setLength(ARENA_R); pos.x = S.arena.x + off.x; pos.z = S.arena.z + off.z; }
-  const f: Foe = { type, def, bird, pos, vel: V(), yaw: Math.atan2(S.pos.x - pos.x, -(S.pos.z - pos.z)), pitch: 0, roll: 0, hp: def.hp, max: def.hp, speed: def.speed,
+  const f: Foe = { type, def, bird, pos, vel: V(), yaw: Math.atan2(S.pos.x - pos.x, -(S.pos.z - pos.z)), pitch: 0, roll: 0, hp: def.hp, max: def.hp, speed: def.speed, eye,
     state: 'attack', stT: 0, goal: V(), cd: 1.5 + Math.random() * 2, burst: 0, shotT: 0, mcd: def.missile ? 4 + Math.random() * 4 : 0, radius: def.scale * 1.55,
-    name: type === 'boss' ? `${BIRDS[kind].nom} rouge` : def.nom, hit: 0, dead: false, trails: type === 'boss' ? [0, 1].map(() => newTrail(0xff5a3c, 0.1, 0.8)) : [],
+    name: type === 'boss' ? `As ${BIRDS[kind as BirdKind].nom}` : def.nom, hit: 0, dead: false, trails: type === 'boss' ? [0, 1].map(() => newTrail(0xff5a3c, 0.1, 0.8)) : [],
     flank: V((Math.random() - 0.5) * 140, (Math.random() - 0.3) * 50, (Math.random() - 0.5) * 140) };
   bird.group.position.copy(pos);
   foes.push(f); return f;
 }
 /** Retire un ennemi de la scène */
 export function removeFoe(f: Foe) { f.trails.forEach(endTrail); disposeBird(f.bird); }
-function disposeBird(b: Bird) {
-  scene.remove(b.group);
-  b.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); if (o instanceof THREE.Sprite) o.material.dispose(); });
-}
 function killFoe(f: Foe) {
   if (f.dead) return; f.dead = true;
-  explode(f.pos, f.def.scale / 2.4);
-  for (let i = 0; i < 14; i++) fire.spawn(f.pos, rv(45), 0xc8d0dc, 1.3, 1 + Math.random(), { drag: 0.8, g: 14, a: 0.9 });
+  explode(f.pos, f.def.scale / 2.4, ['BOUM !', 'KRAK !', 'PAF !'][f.type === 'boss' ? 0 : Math.floor(Math.random() * 3)]);
   removeFoe(f);
   foes.splice(foes.indexOf(f), 1);
   rumble(0.5, 160);
@@ -108,6 +105,8 @@ export function updateFoe(f: Foe, dt: number) {
     const dir = fwd(f.yaw, f.pitch, tmpB);
     if (dir.angleTo(lead) < 0.45) { lead.add(rv(0.03)).normalize(); shoot(f.pos.clone().addScaledVector(dir, f.radius), lead, 200, def.dmg, false); burst(500, 0.1, 30 / Math.max(60, dist) * 0.5); }
   }
+  f.eye.material.opacity = 0.7 * clamp((dist - 60) / 160, 0, 1);   // repère au loin, éteint de près
+  f.bird.toon.setFlash(f.hit > 0.08 ? 0.75 : 0);
   f.bird.group.position.copy(f.pos);
   f.bird.group.rotation.set(f.pitch, -f.yaw, f.roll);
   animateBird(f.bird, dt, f.pitch > -0.1 ? 0.8 : 0.3, clamp(-f.pitch * 1.5, 0, 0.8), f.state === 'break');

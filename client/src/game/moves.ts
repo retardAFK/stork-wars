@@ -1,5 +1,6 @@
 import { MOVES, MOVE_TIME, movePose, type MoveKind } from '@stork-wars/shared';
 import { burst, tone } from '../effects/audio';
+import { shout } from '../effects/comic';
 import { fire } from '../effects/particles';
 import { surfaceAt } from '../engine/heights';
 import { V, fwd, rv, tmpA } from '../engine/math';
@@ -23,7 +24,7 @@ export function startMove(kind: MoveKind) {
     const closing = Math.max(20, tmpA.copy(m.v).sub(S.vel).length());
     if (m.mesh.position.distanceTo(S.pos) / closing < MOVES.dodge) { m.target = null; dodged++; }
   }
-  if (dodged) { toast('Missile esquivé !', 1100); tone(700, 0.25, 0.12, 'sine', 0, 1400); }
+  if (dodged) { toast('Missile esquivé !', 1100); shout(tmpA.copy(S.pos).setY(S.pos.y + 4), 'ZIP !', 5); tone(700, 0.25, 0.12, 'sine', 0, 1400); }
 }
 /** Fait avancer la figure en cours ; vrai si elle prend la place des commandes */
 export function flyMove(dt: number) {
