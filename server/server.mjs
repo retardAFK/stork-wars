@@ -37658,6 +37658,7 @@ var guess = (w, m) => add(copy(vec(), m.pos), m.vel, clamp(w.time - m.last, 0, 1
 function choose(w, f, b) {
   let best = null, score = 1 / 0;
   for (let m of b.memory.values()) if (m.last > 0) {
+    if (w.wary && dist(m.pos, f.pos) > w.wary && !(m.who === f.hitBy && w.time - f.hitAt < 6)) continue;
     let s = dist(m.pos, f.pos) + angle(heading(f.yaw, 0), sub(m.pos, f.pos)) * 90 + (w.time - m.last) * 60 + (mates(w, f, m.who).length >= b.skill.pack ? 260 : 0) - (m.who === b.foe ? 180 : 0);
     s < score && (score = s, best = m);
   }
@@ -37665,12 +37666,22 @@ function choose(w, f, b) {
   let others = mates(w, f, b.foe), count = (r) => others.filter((o) => o.brain.role === r).length;
   b.role === "attente" && others.length < b.skill.pack && (b.role = count("face") <= count("flanc") ? "face" : "flanc");
 }
+var homeOf = (w) => w.bounds ?? w.arena;
+function bonusNear(w, f, reach) {
+  let best = null, near = reach;
+  for (let o of w.bonus ?? []) {
+    if (o.kind === "coque" ? f.hp > f.max * 0.75 : o.kind === "armes" ? f.missiles > f.spec.missiles / 2 : o.kind === "pouvoir" ? f.spCd < 6 : f.turbo.charge > 40) continue;
+    let d = dist(o.pos, f.pos);
+    d < near && beyond({ arena: homeOf(w) }, o.pos) < -10 && (near = d, best = o.pos);
+  }
+  return best;
+}
 function cover(w, f, threat) {
   let best = vec(), score = -1 / 0;
   for (let i = 0; i < 18; i++) {
     let a = f.yaw + (i / 18 + w.random() / 18) * Math.PI * 2, r = 90 + w.random() * 190, p = vec(f.pos.x + Math.sin(a) * r, 0, f.pos.z - Math.cos(a) * r);
     p.y = (w.height(p.x, p.z) ?? 0) + 14;
-    let s = (clearLine(w.height, threat, p) ? 0 : 320) + dist(p, threat) * 0.5 - r * 0.4 - p.y * 0.8 - Math.abs(angleDiff(a, f.yaw)) * 45 - Math.max(0, beyond(w, p) + 60) * 5;
+    let s = (clearLine(w.height, threat, p) ? 0 : 320) + dist(p, threat) * 0.5 - r * 0.4 - p.y * 0.8 - Math.abs(angleDiff(a, f.yaw)) * 45 - Math.max(0, beyond({ arena: homeOf(w) }, p) + 60) * 5;
     s > score && (score = s, best = p);
   }
   return best;
@@ -37682,16 +37693,23 @@ function decide(w, f, b) {
   choose(w, f, b);
   let m = b.foe && b.memory.get(b.foe.id);
   if (f.target = m?.seen && m.last > 0 ? b.foe : null, f.daze > 0 && b.mode !== "d\xE9gage" && breakOff(w, f, b, 2.2), !m) {
+    let gift2 = b.mode === "cherche" && bonusNear(w, f, 450);
+    if (gift2) {
+      b.goal = copy(vec(), gift2), b.patrolEnd = w.time + 1;
+      return;
+    }
     if (b.mode === "attaque" || b.mode === "cherche") {
       if (b.mode !== "cherche" && (b.mode = "cherche", b.patrolEnd = w.time + 6), w.time > b.patrolEnd || flat(f.pos, b.goal) < 70) {
-        let a = w.random() * Math.PI * 2, r = Math.sqrt(w.random()) * w.arena.r * 0.7;
-        b.goal = vec(w.arena.x + Math.sin(a) * r, 0, w.arena.z + Math.cos(a) * r), b.goal.y = (w.height(b.goal.x, b.goal.z) ?? 0) + 60 + w.random() * 60, b.patrolEnd = w.time + 14;
+        let a = w.random() * Math.PI * 2, home = homeOf(w), r = Math.sqrt(w.random()) * home.r * 0.7;
+        b.goal = vec(home.x + Math.sin(a) * r, 0, home.z + Math.cos(a) * r), b.goal.y = (w.height(b.goal.x, b.goal.z) ?? 0) + 60 + w.random() * 60, b.patrolEnd = w.time + 14;
       }
     } else w.time > b.modeEnd && enter(w, b, "cherche", 0);
     return;
   }
   let at = guess(w, m), d = dist(at, f.pos);
-  if (b.mode === "cherche" && (b.mode = "attaque"), b.mode !== "attaque" && w.time > b.modeEnd && (b.mode = "attaque"), f.hp < f.max * 0.35 && w.time > b.retreatAt && d < 450 && (b.retreatAt = w.time + 20, b.goal = cover(w, f, at), enter(w, b, "couvert", 5.5)), b.mode === "couvert" && flat(f.pos, b.goal) < 45 && (b.goal = cover(w, f, at)), b.mode === "attaque") {
+  b.mode === "cherche" && (b.mode = "attaque"), b.mode !== "attaque" && w.time > b.modeEnd && (b.mode = "attaque"), f.hp < f.max * 0.35 && w.time > b.retreatAt && d < 450 && (b.retreatAt = w.time + 20, b.goal = cover(w, f, at), enter(w, b, "couvert", 5.5));
+  let gift = b.mode === "couvert" && bonusNear(w, f, 350);
+  if (gift ? b.goal = copy(vec(), gift) : b.mode === "couvert" && flat(f.pos, b.goal) < 45 && (b.goal = cover(w, f, at)), b.mode === "attaque") {
     if (d < 58) return breakOff(w, f, b, 1.8 + (1 - b.skill.nerve) * 1.8);
     b.goal = approach(w, f, b, m, at, d);
   }
@@ -37750,8 +37768,8 @@ function flyTo(w, f, b, cmd) {
     let s = sub(f.pos, o.pos), l = dist(f.pos, o.pos);
     l < 40 && l > 0.01 && add(goal, s, (40 - l) / l * 4);
   }
-  let out = Math.hypot(goal.x - w.arena.x, goal.z - w.arena.z), max = w.arena.r - 60;
-  out > max && (goal.x = w.arena.x + (goal.x - w.arena.x) * max / out, goal.z = w.arena.z + (goal.z - w.arena.z) * max / out), goal.y = Math.max(goal.y, (w.height(goal.x, goal.z) ?? 0) + 8);
+  let home = homeOf(w), out = Math.hypot(goal.x - home.x, goal.z - home.z), max = Math.max(home.r - 60, home.r * 0.6);
+  out > max && (goal.x = home.x + (goal.x - home.x) * max / out, goal.z = home.z + (goal.z - home.z) * max / out), goal.y = Math.max(goal.y, (w.height(goal.x, goal.z) ?? 0) + 8);
   let d = dist(goal, f.pos), diff = angleDiff(yawTo(f.pos, goal), f.yaw), rise = Math.atan2(goal.y - f.pos.y, Math.max(1, flat(goal, f.pos)));
   cmd.turn = clamp(diff / 0.3, -1, 1), cmd.climb = clamp(rise / 0.7, -1, 1);
   let top = (yaw) => {
@@ -37915,7 +37933,9 @@ function usePower(w, f) {
   return w.emit({ type: "power", by: f, lost }), !0;
 }
 function damage(w, f, dmg, by, at) {
-  if (w.replica || f.dead || f.dash || f.safe > 0 || (f.kind === "cigogne" && f.spOn > 0 && (dmg *= 0.2), f.hp -= dmg, f.hitAt = w.time, f.hitBy = by, w.emit({ type: "hit", who: f, by, dmg, at }), f.hp > 0)) return;
+  w.replica || f.dead || f.dash || f.safe > 0 || (f.kind === "cigogne" && f.spOn > 0 && (dmg *= 0.2), f.hp -= dmg, f.hitAt = w.time, f.hitBy = by, w.emit({ type: "hit", who: f, by, dmg, at }), f.hp <= 0 && kill(w, f, by));
+}
+function kill(w, f, by) {
   f.hp = 0, f.dead = !0;
   let i = w.fighters.indexOf(f);
   i >= 0 && w.fighters.splice(i, 1), by.turbo.charge = Math.min(TURBO.max, by.turbo.charge + TURBO.kill), w.emit({ type: "kill", who: f, by });
@@ -37995,9 +38015,9 @@ function readCommand(a) {
     c[k] = !!(a[4] & 1 << i);
   }), c;
 }
-var SPECIES = ["cigogne", "faucon", "chouette", "coq", "corbeau", "vautour"], MARKS = ["boost", "dash", "power", "move", "auto", "down", "out"], turnOf = (a) => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1e3), D = 20, point = (p) => [Math.round(p.x * D), Math.round(p.y * D), Math.round(p.z * D)];
+var SPECIES = ["cigogne", "faucon", "chouette", "coq", "corbeau", "vautour"], MARKS = ["boost", "dash", "power", "move", "auto", "down", "out", "ace"], turnOf = (a) => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1e3), D = 20, point = (p) => [Math.round(p.x * D), Math.round(p.y * D), Math.round(p.z * D)];
 function packSight(f, species, marks = {}) {
-  let m = { boost: f.boost, dash: !!f.dash, power: f.spOn > 0, move: !!f.move, ...marks };
+  let m = { boost: f.boost, dash: !!f.dash, power: f.spOn > 0, move: !!f.move, ace: !!f.kind && !!f.spec.arms, ...marks };
   return [f.id, SPECIES.indexOf(species), f.team, ...point(f.pos), turnOf(f.yaw), turnOf(f.pitch), turnOf(f.roll), Math.round(f.speed * 10), Math.ceil(f.hp * 10), MARKS.reduce((n, k, i) => n | (m[k] ? 1 << i : 0), 0)];
 }
 var packMissile = (m) => [m.id, m.by.id, m.target && isFighter(m.target) ? m.target.id : 0, ...point(m.p), ...point(m.v)];
@@ -38006,6 +38026,7 @@ function packOwn(f) {
   let o = Object.fromEntries(OWN.map((k) => [k, f[k]]));
   return Object.assign(o, { pos: copy(vec(), f.pos), vel: copy(vec(), f.vel), turbo: { ...f.turbo }, charges: { ...f.charges }, move: f.move && { ...f.move }, target: f.target?.id ?? 0, dash: f.dash && [f.dash.target.id, f.dash.t] });
 }
+var BONUS = ["coque", "armes", "turbo", "pouvoir"], packBonus = (b) => [b.id, BONUS.indexOf(b.kind), ...point(b.pos)];
 function packEvent(e) {
   switch (e.type) {
     case "launch":
@@ -38030,6 +38051,10 @@ function packEvent(e) {
       return ["cleared", e.n, e.points];
     case "saved":
       return ["saved", e.who.id, e.by.id];
+    case "bonus":
+      return ["bonus", e.who.id, BONUS.indexOf(e.kind)];
+    case "ping":
+      return ["ping", e.by.id, e.who.id];
     case "down":
     case "out":
     case "back":
@@ -38040,69 +38065,63 @@ function packEvent(e) {
 }
 var packShot = (b) => ["shot", b.by.id, ...point(b.p), ...point(b.v)];
 var packMate = (m) => [m.id, Math.ceil(m.bleed), Math.round(m.save * 100), m.kills];
-var cleanName = (s) => [...String(s ?? "").normalize("NFC").replace(/[\p{C}\p{Z}\s]+/gu, " ").trim()].slice(0, 14).join("").trim(), CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ", CODE_SIZE = 4;
+var packScore = (s) => [s.id, s.kills, s.deaths, s.back === null ? -1 : Math.ceil(s.back), s.place, s.human ? 1 : 0];
+var GAMES = {
+  coop: { min: 2, max: 4, countdown: 12, full: 4 },
+  equipes: { min: 1, max: 12, countdown: 20, full: 5 },
+  royale: { min: 1, max: 16, countdown: 25, full: 5 }
+}, cleanName = (s) => [...String(s ?? "").normalize("NFC").replace(/[\p{C}\p{Z}\s]+/gu, " ").trim()].slice(0, 14).join("").trim(), CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ", CODE_SIZE = 4;
 
-// ../shared/src/coop.ts
-var COOP = {
-  min: 2,
-  max: 4,
-  /** Relever un allié : rester à moins de `reach` mètres pendant `hold` secondes, avant qu'il soit hors combat */
-  reach: 55,
-  hold: 3,
-  bleed: 30,
-  /** Part de coque rendue à un oiseau relevé, et secondes intouchable */
-  hp: 0.5,
-  safe: 2.5,
-  pause: 6
-}, WAIT = 8, AUTO = 45, PAST = 16, NEUTRAL = { turn: 0, climb: 0, boost: !1, dive: !1, slow: !1 }, KINDS3 = Object.keys(BIRDS), Coop = class {
+// ../shared/src/match.ts
+var WAIT = 8, AUTO = 45, PAST = 16, NEUTRAL = { turn: 0, climb: 0, boost: !1, dive: !1, slow: !1 }, KINDS3 = Object.keys(BIRDS), Match = class {
   world;
   players = /* @__PURE__ */ new Map();
+  level;
   tick = 0;
-  wave = 0;
-  score = 0;
   over = !1;
-  /** Secondes avant la prochaine vague ; null pendant une vague */
-  next = 4;
-  species = /* @__PURE__ */ new Map();
   trace = /* @__PURE__ */ new Map();
   events = [];
-  level;
+  seen = 0;
   constructor(o) {
     this.level = o.level, this.world = newWorld({ arena: o.arena, height: o.height, random: o.random ?? Math.random, emit: (e) => this.on(e), past: (f, lag) => this.past(f, lag) });
   }
-  join(id, kind) {
-    let { arena } = this.world, side = [0, -1, 1, 2][this.players.size % 4] * 30, f = newFighter(BIRDS[kind], kind, 0, vec(arena.x + side, 150, arena.z + 420));
-    f.safe = COOP.safe;
-    let p = { id, f, kind, queue: [], ack: 0, kills: 0, saves: 0, credit: 0, silent: 0, down: null };
-    return this.world.fighters.push(f), this.players.set(id, p), p;
+  seat(id, kind, team, at, yaw = 0) {
+    return { id, f: newFighter(BIRDS[kind], kind, team, at, yaw), kind, queue: [], ack: 0, kills: 0, credit: 0, silent: 0, human: !0, pinged: -99 };
   }
-  leave(id) {
-    let p = this.players.get(id);
-    p && (this.players.delete(id), p.f.dead = !0, this.world.fighters = this.world.fighters.filter((f) => f !== p.f), this.checkOver());
+  get humans() {
+    return [...this.players.values()].filter((p) => p.human);
+  }
+  of(f) {
+    for (let p of this.players.values()) if (p.f === f) return p;
+    return null;
   }
   command(id, c) {
     let p = this.players.get(id);
-    !p || p.down || c.seq <= (p.queue.at(-1)?.seq ?? p.ack) || (p.queue.push(c), p.queue.length > 20 && p.queue.shift());
+    !p || !p.human || p.f.dead || c.seq <= (p.queue.at(-1)?.seq ?? p.ack) || (p.queue.push(c), p.queue.length > 20 && p.queue.shift());
   }
-  get flying() {
-    return [...this.players.values()].filter((p) => !p.down);
+  /** Montre une machine ennemie à son équipe, une fois par seconde au plus */
+  ping(id, target2) {
+    let p = this.players.get(id), who = this.world.fighters.find((o) => o.id === target2);
+    !p || p.f.dead || !who || who.team === p.f.team || hidden(who) || this.tick < p.pinged + 30 || (p.pinged = this.tick, this.tell({ type: "ping", by: p.f, who }));
   }
   step() {
     if (this.over) return;
     let w = this.world;
     this.tick++;
-    for (let p of this.players.values()) p.down || this.drive(p);
-    stepBots(w, STEP), this.remember(), stepShots(w, STEP);
-    for (let p of this.players.values()) p.down && this.rescue(p);
-    this.checkOver(), this.over || this.waves();
+    for (let p of this.players.values()) p.f.dead || this.drive(p);
+    stepBots(w, STEP), this.remember(), stepShots(w, STEP), this.rules();
+  }
+  /** Adresse du bot qui tient la place de ce joueur */
+  skill(p) {
+    return p.human ? SKILLS.normal : SKILLS[this.level];
   }
   drive(p) {
     let { f } = p;
-    if (p.credit = Math.min(10, p.credit + 1.02), p.queue.length ? (p.silent = 0, f.brain = void 0) : ++p.silent > AUTO && (f.brain ??= newBrain(SKILLS.normal, this.world.random)), f.brain) {
+    if (p.credit = Math.min(10, p.credit + 1.02), p.human && p.queue.length ? (p.silent = 0, f.brain = void 0) : (!p.human || ++p.silent > AUTO) && (f.brain ??= newBrain(this.skill(p), this.world.random)), f.brain) {
       f.lag = 0;
       return;
     }
-    for (let n = 0; n < 3 && p.credit >= 1 && p.queue.length && !p.down; n++) {
+    for (let n = 0; n < 3 && p.credit >= 1 && p.queue.length && !f.dead; n++) {
       let c = p.queue.shift();
       p.ack = c.seq, p.credit--, f.lag = clamp(this.tick - c.view, 0, PAST - 2), aimAt(f, this.world.fighters.find((o) => o.id === c.target && o.team !== f.team) ?? null), pilot(this.world, f, c, STEP);
     }
@@ -38118,12 +38137,69 @@ var COOP = {
     for (let id of this.trace.keys()) alive.has(id) || this.trace.delete(id);
     this.seen = this.tick;
   }
-  seen = 0;
   past(f, lag) {
     let t2 = this.trace.get(f.id), k = lag - (this.tick - this.seen);
     if (!t2 || k <= 0) return f.pos;
     let i = Math.min(Math.floor(k), t2.length - 1), a = t2[i], b = t2[Math.min(i + 1, t2.length - 1)], u = Math.min(1, k - i);
     return vec(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
+  }
+  tell(e) {
+    let p = packEvent(e);
+    p && this.events.push(p);
+  }
+  on(e) {
+    if (e.type === "shot") {
+      this.events.push(packShot(this.world.bullets.at(-1)));
+      return;
+    }
+    this.tell(e), e.type === "kill" && this.killed(e.who, e.by);
+  }
+  /** Début de photo : ce que tous les modes envoient */
+  base() {
+    let { events: events2 } = this;
+    return this.events = [], { tick: this.tick, events: events2, missiles: this.world.missiles.map(packMissile), you: 0, team: 0, ack: 0, own: null };
+  }
+  own(id) {
+    let p = this.players.get(id);
+    return p ? { you: p.f.id, team: p.f.team, ack: p.ack, own: p.f.dead ? null : packOwn(p.f) } : { you: 0, team: 0, ack: 0, own: null };
+  }
+};
+function aimAt(f, t2) {
+  f.target !== t2 && (f.target = t2, f.lock = 0);
+}
+
+// ../shared/src/coop.ts
+var COOP = {
+  min: 2,
+  max: 4,
+  /** Relever un allié : rester à moins de `reach` mètres pendant `hold` secondes, avant qu'il soit hors combat */
+  reach: 55,
+  hold: 3,
+  bleed: 30,
+  /** Part de coque rendue à un oiseau relevé, et secondes intouchable */
+  hp: 0.5,
+  safe: 2.5,
+  pause: 6
+}, Coop = class extends Match {
+  wave = 0;
+  score = 0;
+  /** Secondes avant la prochaine vague ; null pendant une vague */
+  next = 4;
+  species = /* @__PURE__ */ new Map();
+  join(id, kind) {
+    let { arena } = this.world, side = [0, -1, 1, 2][this.players.size % 4] * 30, p = { ...this.seat(id, kind, 0, vec(arena.x + side, 150, arena.z + 420)), saves: 0, down: null };
+    return p.f.safe = COOP.safe, this.world.fighters.push(p.f), this.players.set(id, p), p;
+  }
+  leave(id) {
+    let p = this.players.get(id);
+    p && (this.players.delete(id), p.f.dead = !0, this.world.fighters = this.world.fighters.filter((f) => f !== p.f), this.checkOver());
+  }
+  get flying() {
+    return [...this.players.values()].filter((p) => !p.down);
+  }
+  rules() {
+    for (let p of this.players.values()) p.down && this.rescue(p);
+    this.checkOver(), this.over || this.waves();
   }
   /** Oiseau abattu : il plane jusqu'au sol, et un allié qui reste près de lui le relève */
   rescue(p) {
@@ -38167,46 +38243,226 @@ var COOP = {
   checkOver() {
     this.players.size && !this.flying.length && (this.over = !0);
   }
-  tell(e) {
-    this.push(packEvent(e));
-  }
-  push(e) {
-    e && this.events.push(e);
-  }
-  on(e) {
-    if (e.type === "shot") {
-      let b = this.world.bullets.at(-1);
-      return this.push(packShot(b));
-    }
-    if (this.push(packEvent(e)), e.type !== "kill") return;
-    let killer = [...this.players.values()].find((p) => p.f === e.by), prey = [...this.players.values()].find((p) => p.f === e.who);
+  killed(who, by) {
+    let killer = this.of(by), prey = this.of(who);
     if (prey)
-      return prey.down = { bleed: COOP.bleed, save: 0, out: !1 }, prey.queue = [], prey.f.brain = void 0, this.tell({ type: "down", who: prey.f });
-    let s = this.species.get(e.who.id);
-    this.species.delete(e.who.id), this.score += FOES[s in FOES ? s : "boss"].pts, killer && killer.kills++;
+      return prey.down = { bleed: COOP.bleed, save: 0, out: !1 }, prey.queue = [], who.brain = void 0, this.tell({ type: "down", who });
+    let s = this.species.get(who.id);
+    this.species.delete(who.id), this.score += FOES[s in FOES ? s : "boss"].pts, killer && killer.kills++;
   }
-  /** Photo commune à tous, à compléter par `own` pour chaque joueur. À prendre tous les SNAP pas : elle emporte les évènements. */
   snapshot() {
-    let w = this.world, all = [...this.players.values()], { events: events2 } = this;
-    return this.events = [], {
-      tick: this.tick,
-      events: events2,
-      missiles: w.missiles.map(packMissile),
+    let w = this.world, all = [...this.players.values()];
+    return {
+      ...this.base(),
       sights: [...all.map((p) => packSight(p.f, p.kind, { auto: !!p.f.brain, down: !!p.down, out: !!p.down?.out })), ...w.fighters.filter((f) => f.team).map((f) => packSight(f, this.species.get(f.id)))],
-      mates: all.map((p) => packMate({ id: p.f.id, bleed: p.down?.bleed ?? 0, save: p.down?.save ?? 0, kills: p.kills })),
-      game: [this.wave, this.next === null ? -1 : Math.ceil(this.next * 10), w.fighters.filter((f) => f.team).length, this.score],
-      you: 0,
-      ack: 0,
-      own: null
+      rows: all.map((p) => packMate({ id: p.f.id, bleed: p.down?.bleed ?? 0, save: p.down?.save ?? 0, kills: p.kills })),
+      game: [this.wave, this.next === null ? -1 : Math.ceil(this.next * 10), w.fighters.filter((f) => f.team).length, this.score]
     };
   }
-  own(id) {
+};
+
+// ../shared/src/versus.ts
+var BOT_NAMES = ["Bretzel", "Kougelhopf", "Knack", "Hopla", "Maennele", "Munster", "Spaetzle", "Riesling", "Bredele", "Winstub", "Krutenau", "Choucroute", "Gewurz", "Baeckeoffe", "Gallia", "Neudorf", "Flammekueche", "Meinau"], Versus = class extends Match {
+  names;
+  constructor(o) {
+    super(o), this.names = this.shuffle(BOT_NAMES);
+  }
+  shuffle(l) {
+    let a = [...l];
+    for (let i = a.length - 1; i > 0; i--) {
+      let j = Math.floor(this.world.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  /** Ajoute un concurrent, pas encore en vol */
+  add(id, kind, team, human) {
+    let p = { ...this.seat(id, kind, team, vec()), human, nom: this.names[this.players.size % this.names.length], deaths: 0, back: 0, place: 0 };
+    return p.f.dead = !0, this.players.set(id, p), p;
+  }
+  addBot(team) {
+    return this.add(`bot ${this.players.size}`, KINDS3[Math.floor(this.world.random() * KINDS3.length)], team, !1);
+  }
+  leave(id) {
     let p = this.players.get(id);
-    return p ? { you: p.f.id, ack: p.ack, own: p.down ? null : packOwn(p.f) } : { you: 0, ack: 0, own: null };
+    p && (p.human = !1, p.queue = [], p.f.brain = void 0);
+  }
+  /** Met un oiseau neuf en vol, tourné vers le centre */
+  fly(p, x, z, safe) {
+    let { f } = p, w = this.world;
+    outfit(f, BIRDS[p.kind], p.kind), f.brain = void 0, f.safe = safe, Object.assign(f.pos, { x, y: Math.max(150, (w.height(x, z) ?? 0) + 60), z }), f.yaw = Math.atan2(w.arena.x - x, z - w.arena.z), f.vel = vec(), sense(f, w.height), p.queue = [], p.silent = 0, p.back = null, w.fighters.push(f);
+  }
+  killed(who, by) {
+    let prey = this.of(who), killer = by === who ? null : this.of(by);
+    prey.deaths++, prey.queue = [], who.brain = void 0, killer && killer.kills++, this.fell(prey, killer);
+  }
+  snapshot() {
+    let all = [...this.players.values()];
+    return { ...this.base(), sights: all.filter((p) => !p.f.dead).map((p) => packSight(p.f, p.kind, { auto: !!p.f.brain })), rows: all.map((p) => packScore({ ...p, id: p.f.id })), game: this.state() };
+  }
+  /** Le bilan ; `nameOf` donne le pseudo d'un joueur */
+  lines(nameOf) {
+    return [...this.players.values()].map((p) => ({ id: p.f.id, nom: p.human ? nameOf(p.id) ?? p.nom : p.nom, team: p.f.team, kills: p.kills, deaths: p.deaths, place: p.place, human: p.human }));
   }
 };
-function aimAt(f, t2) {
-  f.target !== t2 && (f.target = t2, f.lock = 0);
+
+// ../shared/src/teams.ts
+var TEAMS = {
+  size: 6,
+  goal: 50,
+  /** Durée la plus longue, en secondes */
+  time: 600,
+  back: 4,
+  safe: 2.5
+}, Teams = class extends Versus {
+  size = TEAMS.size * 2;
+  score = [0, 0];
+  left = TEAMS.time;
+  /** Cap du camp de l'équipe 0 ; l'autre équipe est en face */
+  side;
+  full = !1;
+  constructor(o) {
+    super(o), this.side = this.world.random() * Math.PI * 2;
+  }
+  get winner() {
+    return this.score[0] === this.score[1] ? null : this.score[0] > this.score[1] ? 0 : 1;
+  }
+  of2(team) {
+    return [...this.players.values()].filter((p) => p.f.team === team);
+  }
+  /** Prend une place libre, ou celle d'un bot quand la partie est commencée */
+  join(id, kind, team) {
+    let humans = [0, 1].map((t3) => this.of2(t3).filter((p2) => p2.human).length), t2 = team === 0 || team === 1 ? team : humans[0] <= humans[1] ? 0 : 1;
+    if (humans[t2] >= TEAMS.size && (t2 = 1 - t2), !this.full) return this.add(id, kind, t2, !0);
+    let p = this.of2(t2).filter((p2) => !p2.human).sort((a, b) => a.kills - b.kills)[0];
+    if (!p) throw new Error("complet");
+    return this.players.delete(p.id), this.world.fighters = this.world.fighters.filter((f) => f !== p.f), Object.assign(p, { id, kind, human: !0, kills: 0, deaths: 0, ack: 0, queue: [], back: 1 }), p.f.dead = !0, p.f.brain = void 0, this.players.set(id, p), p;
+  }
+  /** Complète avec des bots et lance la partie */
+  fill() {
+    for (let t2 of [0, 1]) for (; this.of2(t2).length < TEAMS.size; ) this.addBot(t2);
+    this.full = !0;
+    for (let p of this.players.values()) this.spawn(p);
+  }
+  /** Dans son camp, le plus loin possible des ennemis */
+  spawn(p) {
+    let w = this.world, foes = w.fighters.filter((f) => f.team !== p.f.team), mates2 = w.fighters.filter((f) => f.team === p.f.team), best = vec(), top = -1 / 0;
+    for (let i = 0; i < 8; i++) {
+      let a = this.side + (p.f.team ? Math.PI : 0) + (w.random() - 0.5) * 1.8, r = w.arena.r * (0.62 + w.random() * 0.25), at = vec(w.arena.x + Math.sin(a) * r, 0, w.arena.z - Math.cos(a) * r), far = Math.min(500, ...foes.map((f) => flat(f.pos, at))) - (mates2.some((f) => flat(f.pos, at) < 45) ? 200 : 0);
+      far > top && (top = far, best = at);
+    }
+    this.fly(p, best.x, best.z, TEAMS.safe);
+  }
+  fell(prey, killer) {
+    prey.back = TEAMS.back, killer && !this.over && this.score[killer.f.team]++;
+  }
+  rules() {
+    this.left -= STEP;
+    for (let p of this.players.values()) p.back !== null && (p.back -= STEP) <= 0 && this.spawn(p);
+    (this.left <= 0 || Math.max(...this.score) >= TEAMS.goal) && (this.over = !0);
+  }
+  state() {
+    return [...this.score, Math.max(0, Math.ceil(this.left))];
+  }
+};
+
+// ../shared/src/royale.ts
+var ROYALE = {
+  size: 16,
+  safe: 4,
+  /** Les bots s'en prennent seulement aux oiseaux proches : sans cela, la moitié tombe dans la première minute */
+  wary: 160,
+  /** Étapes : attente, fermeture (en secondes), rayon atteint, part de coque perdue par seconde hors de la zone */
+  phases: [[30, 25, 620, 0.02], [25, 25, 400, 0.03], [20, 20, 240, 0.05], [15, 20, 120, 0.08], [15, 25, 0, 0.12]],
+  /** Bonus présents au départ, secondes entre deux nouveaux, distance pour les prendre, part de coque réparée */
+  bonus: { start: 14, every: 7, reach: 20, heal: 0.5 }
+}, inside = (c, p) => Math.hypot(p.x - c.x, p.z - c.z) < c.r, Royale = class extends Versus {
+  size = ROYALE.size;
+  zone;
+  next;
+  from;
+  phase = 0;
+  closing = !1;
+  left = ROYALE.phases[0][0];
+  bonus = [];
+  ids = 0;
+  more = ROYALE.bonus.every;
+  changed = !0;
+  constructor(o) {
+    super(o), this.zone = this.from = { ...o.arena }, this.next = this.pick(), this.world.wary = ROYALE.wary;
+  }
+  join(id, kind) {
+    if (this.players.size >= this.size || this.tick) throw new Error("complet");
+    return this.add(id, kind, this.players.size, !0);
+  }
+  /** Complète avec des bots et lance la partie : tout le monde part du bord, à égale distance */
+  fill() {
+    for (; this.players.size < this.size; ) this.addBot(this.players.size);
+    let w = this.world, turn = w.random() * Math.PI * 2;
+    this.shuffle([...this.players.values()]).forEach((p, i) => {
+      let a = turn + i / this.size * Math.PI * 2, r = w.arena.r * 0.85;
+      this.fly(p, w.arena.x + Math.sin(a) * r, w.arena.z - Math.cos(a) * r, ROYALE.safe);
+    });
+    for (let i = 0; i < ROYALE.bonus.start; i++) this.drop();
+    this.guide();
+  }
+  get alive() {
+    return [...this.players.values()].filter((p) => !p.f.dead);
+  }
+  /** Zone suivante, entière dans celle d'aujourd'hui */
+  pick() {
+    let r = ROYALE.phases[this.phase][2], { random } = this.world, a = random() * Math.PI * 2, d = Math.sqrt(random()) * (this.zone.r - r) * 0.7;
+    return { x: this.zone.x + Math.sin(a) * d, z: this.zone.z + Math.cos(a) * d, r };
+  }
+  shrink() {
+    let [, time] = ROYALE.phases[this.phase];
+    if (this.left -= STEP, this.closing) {
+      let k = Math.min(1, 1 - this.left / time), { from, next } = this;
+      this.zone = { x: from.x + (next.x - from.x) * k, z: from.z + (next.z - from.z) * k, r: from.r + (next.r - from.r) * k };
+    }
+    this.left <= 0 && (this.closing ? this.phase < ROYALE.phases.length - 1 ? (this.closing = !1, this.phase++, this.left = ROYALE.phases[this.phase][0], this.next = this.pick()) : this.left = 0 : (this.closing = !0, this.left = time, this.from = { ...this.zone })), this.guide();
+  }
+  /** Les bots gagnent la zone suivante un peu avant qu'elle ne se ferme */
+  guide() {
+    this.world.bounds = this.closing || this.left < 8 ? this.next : this.zone, this.world.bonus = this.bonus;
+  }
+  drop(at, kind = BONUS[Math.floor(this.world.random() * BONUS.length)]) {
+    let { random, height } = this.world, c = this.next.r > 60 ? this.next : this.zone, a = random() * Math.PI * 2, r = Math.sqrt(random()) * (random() < 0.5 ? c.r : this.zone.r) * 0.9, x = at?.x ?? c.x + Math.sin(a) * r, z = at?.z ?? c.z + Math.cos(a) * r;
+    this.bonus.push({ id: ++this.ids, kind, pos: vec(x, Math.max((height(x, z) ?? 0) + 24, at?.y ?? 0), z) }), this.changed = !0;
+  }
+  take(b) {
+    let p = this.alive.find((p2) => dist(p2.f.pos, b.pos) < ROYALE.bonus.reach && useful(p2.f, b.kind));
+    return p ? (give(p.f, b.kind), this.tell({ type: "bonus", who: p.f, kind: b.kind }), this.changed = !0, !1) : !0;
+  }
+  fell(prey, _killer) {
+    prey.back = 0, prey.place = this.alive.length + 1, this.tick && this.drop(prey.f.pos, "coque");
+    let alive = this.alive;
+    alive.length <= 1 && (alive[0] && (alive[0].place = 1), this.over = !0);
+  }
+  rules() {
+    if (this.over) return;
+    let w = this.world;
+    this.shrink();
+    let burn = ROYALE.phases[this.phase][3];
+    for (let { f } of this.alive) !this.over && !f.safe && !inside(this.zone, f.pos) && (f.hp -= f.max * burn * STEP, f.hp <= 0 ? kill(w, f, f.hitBy && w.time - f.hitAt < 8 ? f.hitBy : f) : this.tick % 30 === 0 && w.emit({ type: "hit", who: f, by: f, dmg: f.max * burn, at: f.pos }));
+    (this.more -= STEP) <= 0 && (this.more = ROYALE.bonus.every, this.bonus.length < ROYALE.bonus.start && this.drop());
+    let n = this.bonus.length;
+    this.bonus = this.bonus.filter((b) => inside(this.zone, b.pos) && this.take(b)), this.bonus.length !== n && (this.changed = !0), this.humans.some((p) => !p.f.dead) || (this.over = !0);
+  }
+  state() {
+    let { zone, next } = this, m = (c) => [Math.round(c.x), Math.round(c.z), Math.round(c.r)];
+    return [this.alive.length, this.phase, this.closing ? 1 : 0, Math.ceil(this.left), ...m(zone), ...m(next)];
+  }
+  snapshot() {
+    let s = super.snapshot();
+    return (this.changed || this.tick % 30 === 0) && (s.bonus = this.bonus.map(packBonus), this.changed = !1), s;
+  }
+};
+function useful(f, kind) {
+  return kind === "coque" ? f.hp < f.max * 0.98 : kind === "armes" ? f.missiles < f.spec.missiles || f.decoys < STOCK.decoys : kind === "turbo" ? f.turbo.charge < TURBO.max * 0.9 || f.charges.n < 2 : f.spCd > 0;
+}
+function give(f, kind) {
+  kind === "coque" ? f.hp = Math.min(f.max, f.hp + f.max * ROYALE.bonus.heal) : kind === "armes" ? (f.missiles = f.spec.missiles, f.decoys = STOCK.decoys) : kind === "turbo" ? (f.turbo.charge = TURBO.max, f.turbo.empty = !1, f.charges.n = 2) : f.spCd = 0;
 }
 
 // src/heights.ts
@@ -38223,7 +38479,7 @@ function heights(arena) {
 }
 
 // src/room.ts
-var GRACE = 40, COUNTDOWN = 12, FULL = 4, rooms2 = /* @__PURE__ */ new Set(), birdOf = (k) => typeof k == "string" && Object.hasOwn(BIRDS, k) ? k : "cigogne", arenaOf = (i, or = 0) => Number.isInteger(i) && i >= 0 && i < ARENES.length ? i : or, levelOf = (l, or = "normal") => typeof l == "string" && Object.hasOwn(SKILLS, l) ? l : or;
+var GRACE = 40, rooms2 = /* @__PURE__ */ new Set(), work = { ms: 0 }, birdOf = (k) => typeof k == "string" && Object.hasOwn(BIRDS, k) ? k : "cigogne", arenaOf = (i, or = 0) => Number.isInteger(i) && i >= 0 && i < ARENES.length ? i : or, levelOf = (l, or = "normal") => typeof l == "string" && Object.hasOwn(SKILLS, l) ? l : or;
 function newCode() {
   let used = new Set([...rooms2].map((r) => r.roomId));
   for (; ; ) {
@@ -38231,8 +38487,9 @@ function newCode() {
     if (!used.has(code2)) return code2;
   }
 }
-var CoopRoom = class extends Room {
-  maxClients = COOP.max;
+var GameRoom = class extends Room {
+  /** Fixé par server.define, pas par le joueur */
+  mode = "coop";
   patchRate = null;
   maxMessagesPerSecond = 120;
   game = null;
@@ -38244,8 +38501,11 @@ var CoopRoom = class extends Room {
   start = null;
   last = 0;
   late = 0;
+  get rule() {
+    return GAMES[this.mode];
+  }
   onCreate(o) {
-    this.roomId = newCode(), this.open = o.open === !0, this.arena = arenaOf(o.arena), this.level = levelOf(o.level), rooms2.add(this), this.open || this.setPrivate(!0), this.onMessage("c", (client, m) => {
+    this.mode = o.mode ?? "coop", this.maxClients = this.rule.max, this.roomId = newCode(), this.open = o.open === !0, this.arena = arenaOf(o.arena), this.level = levelOf(o.level), rooms2.add(this), this.open || this.setPrivate(!0), this.onMessage("c", (client, m) => {
       let c = this.game && readCommand(m);
       c && this.game.command(client.sessionId, c);
     }), this.onMessage("oiseau", (client, kind) => {
@@ -38253,11 +38513,16 @@ var CoopRoom = class extends Room {
       s && !s.fighter && (s.kind = birdOf(kind), this.tellAll());
     }), this.onMessage("reglage", (client, m) => {
       client.sessionId !== this.host || this.game || (this.arena = arenaOf(m?.arena, this.arena), this.level = levelOf(m?.level, this.level), this.tellAll());
+    }), this.onMessage("equipe", (client) => {
+      let s = this.seats.get(client.sessionId);
+      !s || s.fighter || this.mode !== "equipes" || this.side(1 - s.team) >= TEAMS.size || (s.team = 1 - s.team, this.tellAll());
+    }), this.onMessage("vu", (client, id) => {
+      this.game?.ping(client.sessionId, id);
     }), this.onMessage("pret", (client) => {
       let s = this.seats.get(client.sessionId);
-      !s || s.ready || (s.ready = !0, this.game && this.enter(s), this.tellAll());
+      !s || s.ready || (s.ready = !0, this.enter(s), this.tellAll());
     }), this.onMessage("partir", (client) => {
-      client.sessionId === this.host && !this.open && !this.game && this.ready.length >= COOP.min && this.launch();
+      client.sessionId === this.host && !this.open && !this.game && this.ready.length >= this.rule.min && this.launch();
     }), this.clock.setInterval(() => this.second(), 1e3), this.last = performance.now(), this.setSimulationInterval(() => this.run(), 1e3 * STEP / 2);
   }
   onDispose() {
@@ -38266,8 +38531,11 @@ var CoopRoom = class extends Room {
   onJoin(client, o = {}) {
     let names = new Set([...this.seats.values()].map((s2) => s2.nom)), nom = cleanName(o.nom) || "Pilote";
     for (let i = 2, base = [...nom].slice(0, 12).join(""); names.has(nom); i++) nom = `${base} ${i}`;
-    let s = { id: client.sessionId, nom, kind: birdOf(o.kind), ready: !0, away: !1, fighter: 0 };
-    this.seats.set(s.id, s), this.seats.has(this.host) || (this.host = s.id), this.game && this.enter(s), this.tellAll();
+    let s = { id: client.sessionId, nom, kind: birdOf(o.kind), ready: !0, away: !1, team: this.side(0) <= this.side(1) ? 0 : 1, fighter: 0 };
+    this.seats.set(s.id, s), this.seats.has(this.host) || (this.host = s.id), this.enter(s), this.tellAll();
+  }
+  side(team) {
+    return [...this.seats.values()].filter((s) => s.team === team).length;
   }
   /** Connexion perdue : la place est gardée, et le pilote automatique vole en attendant */
   onDrop(client) {
@@ -38280,7 +38548,7 @@ var CoopRoom = class extends Room {
     s && (s.away = !1), this.tellAll();
   }
   onLeave(client) {
-    this.seats.delete(client.sessionId), this.game?.leave(client.sessionId), this.host === client.sessionId && (this.host = [...this.seats.values()].find((s) => !s.away)?.id ?? this.seats.keys().next().value ?? ""), this.game && !this.game.players.size && (this.game = null), this.tellAll();
+    this.seats.delete(client.sessionId), this.game?.leave(client.sessionId), this.host === client.sessionId && (this.host = [...this.seats.values()].find((s) => !s.away)?.id ?? this.seats.keys().next().value ?? ""), this.game && !this.game.humans.length && this.end(), this.tellAll();
   }
   get ready() {
     return [...this.seats.values()].filter((s) => s.ready && !s.away);
@@ -38290,43 +38558,51 @@ var CoopRoom = class extends Room {
       this.start = null;
       return;
     }
-    let n = this.ready.length, before = this.start;
-    if (this.start = n < COOP.min ? null : Math.min((before ?? COUNTDOWN + 1) - 1, n === COOP.max ? FULL : COUNTDOWN), this.start !== null && this.start <= 0) return this.launch();
+    let n = this.ready.length, before = this.start, { min, max, countdown, full } = this.rule;
+    if (this.start = n < min ? null : Math.min((before ?? countdown + 1) - 1, n === max ? full : countdown), this.start !== null && this.start <= 0) return this.launch();
     this.start !== before && this.tellAll();
   }
   launch() {
-    let { x, z } = arenaAt(this.arena);
-    this.start = null, this.game = new Coop({ arena: { x, z, r: ARENA_R }, height: heights(this.arena), level: this.level }), this.late = 0;
-    for (let s of this.ready) this.enter(s);
-    this.tellAll();
+    let { x, z } = arenaAt(this.arena), o = { arena: { x, z, r: ARENA_R }, height: heights(this.arena), level: this.level }, { mode } = this, ready = this.ready;
+    this.start = null, this.late = 0;
+    let g = mode === "coop" ? new Coop(o) : mode === "equipes" ? new Teams(o) : new Royale(o);
+    for (let s of ready) s.fighter = g.join(s.id, s.kind, s.team).f.id;
+    (g instanceof Teams || g instanceof Royale) && g.fill(), this.game = g, mode === "royale" && this.open && this.lock(), this.tellAll();
   }
+  /** Entre dans la partie en cours, si le mode le permet ; sinon on attend la suivante */
   enter(s) {
-    s.fighter = this.game.join(s.id, s.kind).f.id;
+    if (!this.game || this.game instanceof Royale) return;
+    let p = this.game.join(s.id, s.kind, s.team);
+    s.fighter = p.f.id, s.team = p.f.team;
+  }
+  end() {
+    this.game = null, this.mode === "royale" && this.open && this.unlock();
   }
   run() {
-    let now = performance.now();
+    let now = performance.now(), { late } = this;
     for (this.late = Math.min(this.late + (now - this.last) / 1e3, 0.25), this.last = now; this.game && this.late >= STEP; this.late -= STEP)
       this.game.step(), (this.game.tick % SNAP === 0 || this.game.over) && this.photo(), this.game.over && this.finish();
+    this.game && late !== this.late && (work.ms += performance.now() - now);
   }
   photo() {
     let g = this.game, shot = g.snapshot();
     for (let c of this.clients) this.seats.get(c.sessionId)?.fighter && c.send("s", { ...shot, ...g.own(c.sessionId) });
   }
   finish() {
-    let g = this.game, result = { wave: g.wave, score: g.score, level: this.level, team: [...g.players.values()].map((p) => ({ nom: this.seats.get(p.id)?.nom ?? "?", kills: p.kills, saves: p.saves })) };
-    this.game = null;
+    let g = this.game, { level } = this, nom = (id) => this.seats.get(id)?.nom, result = g instanceof Coop ? { mode: "coop", wave: g.wave, score: g.score, level, team: [...g.players.values()].map((p) => ({ nom: nom(p.id) ?? "?", kills: p.kills, saves: p.saves })) } : g instanceof Teams ? { mode: "equipes", level, score: g.score, winner: g.winner, lines: g.lines(nom) } : { mode: "royale", level, lines: g.lines(nom) };
+    this.end();
     for (let c of this.clients) this.seats.get(c.sessionId)?.fighter && c.send("fin", result);
     for (let s of this.seats.values()) s.fighter && (s.fighter = 0, s.ready = !1);
     this.tellAll();
   }
   tellAll() {
-    let l = { code: this.roomId, open: this.open, playing: !!this.game, host: this.host, arena: this.arena, level: this.level, seats: [...this.seats.values()], start: this.start };
+    let g = this.game, bots = !g || g instanceof Coop ? [] : [...g.players.values()].filter((p) => !p.human).map((p) => [p.f.id, p.nom]), l = { mode: this.mode, code: this.roomId, open: this.open, playing: !!this.game, host: this.host, arena: this.arena, level: this.level, seats: [...this.seats.values()], start: this.start, bots };
     this.broadcast("salon", l);
   }
 };
 
 // src/main.ts
-var VERSION = "0f6a4c760c2a", PORT = Number(process.env.PORT) || 2567, HOST = process.env.HOST ?? "127.0.0.1", MAX_ROOMS = 25;
+var VERSION = "7cbbf876b207", PORT = Number(process.env.PORT) || 2567, HOST = process.env.HOST ?? "127.0.0.1", MAX_ROOMS = 25;
 ARENES.forEach((_, i) => heights(i));
 var closing = 0, file = process.argv[1], code = () => {
   try {
@@ -38334,7 +38610,12 @@ var closing = 0, file = process.argv[1], code = () => {
   } catch {
     return null;
   }
-}, mine = code(), players = () => [...rooms2].reduce((n, r) => n + r.clients.length, 0), Coop2 = class extends CoopRoom {
+}, mine = code(), players = () => [...rooms2].reduce((n, r) => n + r.clients.length, 0), FULL = 0.25, busy = 0, asked = performance.now();
+setInterval(() => {
+  let now = performance.now();
+  busy += (work.ms / (now - asked) - busy) * 0.3, work.ms = 0, asked = now;
+}, 3e3).unref();
+var Salon = class extends GameRoom {
   static async onAuth(_token, o) {
     if (o?.v !== VERSION) throw new ServerError(ErrorCode.AUTH_FAILED, "version");
     if (closing) throw new ServerError(ErrorCode.AUTH_FAILED, "maj");
@@ -38342,7 +38623,7 @@ var closing = 0, file = process.argv[1], code = () => {
   }
   onCreate(o) {
     if (o?.v !== VERSION || closing) throw new ServerError(ErrorCode.MATCHMAKE_UNHANDLED, "version");
-    if (rooms2.size >= MAX_ROOMS) throw new ServerError(ErrorCode.MATCHMAKE_UNHANDLED, "complet");
+    if (rooms2.size >= MAX_ROOMS || busy > FULL) throw new ServerError(ErrorCode.MATCHMAKE_UNHANDLED, "complet");
     super.onCreate(o);
   }
 }, http2 = createServer(), server = new Server({
@@ -38350,11 +38631,11 @@ var closing = 0, file = process.argv[1], code = () => {
   transport: new WebSocketTransport({ server: http2, maxPayload: 2048, pingInterval: 4e3, pingMaxRetries: 3 }),
   express: (app) => {
     app.disable("x-powered-by"), app.get("/etat", (_, res) => {
-      res.set("Cache-Control", "no-store").json({ version: VERSION, ouvert: !closing, salons: rooms2.size, joueurs: players() });
+      res.set("Cache-Control", "no-store").json({ version: VERSION, ouvert: !closing, salons: rooms2.size, joueurs: players(), charge: Math.round(busy * 100) / 100 });
     });
   }
 });
-server.define("coop", Coop2);
+for (let mode of Object.keys(GAMES)) server.define(mode, Salon, { mode });
 await server.listen(PORT, HOST);
 console.log(`Stork Wars, serveur ${VERSION} sur ${HOST}:${PORT}`);
 setInterval(() => {

@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
-  <script type="module" crossorigin src="./assets/index-B2kYqyN-.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BGG3h_Xn.css">
+  <script type="module" crossorigin src="./assets/index-DqXqfMd1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DykrHxgL.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -30,6 +30,7 @@
     <div class="row fight"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
   </div>
   <div class="panel" id="team" hidden></div>
+  <div id="feed" aria-live="off"></div>
   <canvas id="radar" width="220" height="220"></canvas>
   <div class="panel" id="help"></div>
   <div id="warn" hidden></div>
@@ -39,7 +40,7 @@
     <button class="t-missile" id="btn-missile" data-act="missile">Missile</button><button class="t-power" data-act="power" id="btn-power">Pouvoir</button>
     <button class="t-decoy" id="btn-decoy" data-act="decoy">Leurre</button><button class="t-target fight" data-act="target">Cible</button>
     <button class="t-slow" data-act="slow" data-hold>Frein / piqué</button>
-    <button class="t-pause" data-act="pause" aria-label="Pause">II</button><button class="t-map" data-act="map">Carte</button>
+    <button class="t-pause" data-act="pause" aria-label="Pause">II</button><button class="t-map" data-act="map">Carte</button><button class="t-ping" data-act="ping">Signaler</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -84,18 +85,18 @@
 
 <div class="screen" id="salon" hidden>
   <div class="card">
-    <h1>Coop</h1>
+    <h1 id="salon-titre">Coop</h1>
     <div id="salon-choix">
       <label class="ligne">Ton pseudo <input id="nom" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="Pilote"></label>
       <button class="big" id="rapide">Partie rapide</button>
-      <p>Tu voles avec les premiers joueurs qui cherchent une partie.</p>
+      <p id="salon-texte"></p>
       <button id="creer">Créer un salon privé</button>
       <form id="rejoindre"><input id="code" aria-label="Code du salon" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="rejoindre-btn">Rejoindre un ami</button></form>
     </div>
     <div id="salon-attente" hidden>
       <div id="girouette"><span id="salon-genre"></span><b id="salon-code"></b><button type="button" id="partager">Partager le lien</button></div>
       <ul id="equipage" aria-label="Équipage"></ul>
-      <div id="salon-reglages"><label>Zone <select id="salon-zone"></select></label><label>Ennemis <select id="salon-niveau"></select></label></div>
+      <div id="salon-reglages"><label>Zone <select id="salon-zone"></select></label><label><span id="salon-bots">Ennemis</span> <select id="salon-niveau"></select></label></div>
       <p id="salon-depart" role="status"></p>
       <button class="big" id="partir">Décoller</button>
     </div>
@@ -121,6 +122,7 @@
     <button class="big" id="again">Rejouer</button>
     <button id="menu">Changer d'oiseau ou de zone</button>
   </div>
+  <div id="board"></div>
 </div>
 
 <div class="screen" id="settings" hidden>
