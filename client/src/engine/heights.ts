@@ -24,6 +24,8 @@ export async function loadGrid(arena: number, x: number, z: number) {
 // Ailleurs, cache grossier (mailles de 20 m) : une mesure par image
 export const hcache = new Map<string, { h: number; t: number }>(), hqueue = new Set<string>();
 
+/** Relevé seul, le même que celui du serveur de jeu */
+export const gridAt: HeightAt = (x, z) => grid?.(x, z) ?? null;
 export function heightAt(x: number, z: number) {
   const known = grid?.(x, z); if (known != null) return known;
   const k = Math.round(x / 20) + ',' + Math.round(z / 20), e = hcache.get(k);

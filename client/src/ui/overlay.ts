@@ -6,17 +6,17 @@ import { camera } from '../engine/scene';
 import { T } from '../engine/time';
 import { ox } from '../engine/view';
 import { cam } from '../game/camera';
-import { S, foes, world } from '../game/state';
+import { S, allies, foes, world, type Ally } from '../game/state';
 import { communes, places, type Spot } from '../game/stroll';
 
-const pv = V();
+const pv = V(), above = V();
 function project(p: THREE.Vector3) {
   pv.copy(p).applyMatrix4(camera.matrixWorldInverse);
   const behind = pv.z > -0.5, vx = pv.x, vy = pv.y;
   pv.applyMatrix4(camera.projectionMatrix);
   return { x: (pv.x + 1) / 2 * innerWidth, y: (1 - pv.y) / 2 * innerHeight, behind, vx, vy, on: !behind && Math.abs(pv.x) < 0.96 && Math.abs(pv.y) < 0.92 };
 }
-const INK = '#14121c', YELLOW = '#ffc83d', RED = '#e33a22';
+const INK = '#14121c', YELLOW = '#ffc83d', RED = '#e33a22', BLUE = '#57c7ff';
 const font = (px: number) => `800 ${px}px "Sofia Sans Condensed", sans-serif`;
 /** Trait cerné d'encre, comme en bande dessinée */
 function inked(color: string, width: number, path: () => void) {
@@ -29,7 +29,6 @@ function label(text: string, x: number, y: number, color = '#fff') {
 }
 function line(pts: [number, number][]) { ox.beginPath(); pts.forEach(([x, y], i) => i ? ox.lineTo(x, y) : ox.moveTo(x, y)); ox.stroke(); }
 /** Balade : nom et distance des lieux et communes les plus proches */
-const above = V();
 function drawSpots() {
   const flat = (p: THREE.Vector3) => Math.hypot(p.x - S.pos.x, p.z - S.pos.z);
   const near = (l: Spot[], max: number, n: number) => l.map(s => ({ s, d: flat(s.pos) })).filter(o => o.d < max && o.d > 90).sort((a, b) => a.d - b.d).slice(0, n);
@@ -46,6 +45,31 @@ function drawSpots() {
     ox.font = font(13); label(d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`, p.x, p.y - r - 6, c);
   }
   ox.globalAlpha = 1;
+}
+/** Flèche au bord de l'écran, vers ce qui est hors champ */
+function pointer(p: ReturnType<typeof project>, W: number, H: number, color: string) {
+  const a = Math.atan2(-p.vy, p.vx), x = W / 2 + Math.cos(a) * W * 0.4, y = H / 2 + Math.sin(a) * H * 0.36;
+  ox.save(); ox.translate(x, y); ox.rotate(a); ox.fillStyle = color; ox.strokeStyle = INK; ox.lineWidth = 5; ox.lineJoin = 'round';
+  ox.beginPath(); ox.moveTo(12, 0); ox.lineTo(-7, -9); ox.lineTo(-3, 0); ox.lineTo(-7, 9); ox.closePath(); ox.stroke(); ox.fill(); ox.restore();
+  return { x, y };
+}
+/** Croix de secours, avec l'anneau du sauvetage en cours */
+function rescueMark(x: number, y: number, save: number) {
+  ox.fillStyle = INK; ox.beginPath(); ox.arc(x, y, 19, 0, 7); ox.fill();
+  ox.fillStyle = YELLOW; ox.fillRect(x - 3.5, y - 10, 7, 20); ox.fillRect(x - 10, y - 3.5, 20, 7);
+  if (save > 0) { ox.strokeStyle = BLUE; ox.lineWidth = 5; ox.beginPath(); ox.arc(x, y, 19, -Math.PI / 2, -Math.PI / 2 + Math.min(1, save) * Math.PI * 2); ox.stroke(); }
+}
+/** Allié : son nom au-dessus de lui, ou un appel à l'aide s'il est abattu */
+function drawAlly(a: Ally, W: number, H: number) {
+  if (a.down?.out) return;
+  const p = project(above.copy(a.pos).setY(a.pos.y + 4)), d = a.pos.distanceTo(S.pos); ox.font = font(15);
+  if (a.down) {
+    const q = p.on ? { x: p.x, y: p.y - 18 } : pointer(p, W, H, YELLOW), y = p.on ? q.y : q.y - 26;
+    rescueMark(q.x, y, a.down.save); label(`Relever ${a.name} : ${Math.ceil(a.down.bleed)} s · ${Math.round(d)} m`, q.x, y - 26, YELLOW); return;
+  }
+  if (!p.on) return void pointer(p, W, H, BLUE);
+  const w = 46, hp = Math.max(0, a.hp / a.max);
+  label(a.name, p.x, p.y - 14, BLUE); ox.fillStyle = INK; ox.fillRect(p.x - w / 2 - 2, p.y - 10, w + 4, 8); ox.fillStyle = hp > 0.3 ? BLUE : RED; ox.fillRect(p.x - w / 2, p.y - 8, w * hp, 4);
 }
 /** Traits de vitesse du turbo, du bord vers le centre */
 function speedLines(W: number, H: number) {
@@ -67,7 +91,7 @@ export function drawOverlay() {
   speedLines(W, H);
   // réticule, masqué pendant les figures où le nez quitte l'horizon
   const r = project(tmpC.copy(S.pos).addScaledVector(fwd(S.yaw, S.pitch, tmpA), 220));
-  if (S.game === 'survie' && !r.behind && !(S.move && !S.move.side)) {
+  if (S.game !== 'balade' && !S.down && !r.behind && !(S.move && !S.move.side)) {
     inked('#fff', 2.5, () => {
       ox.beginPath(); ox.arc(r.x, r.y, 13, 0, 7); ox.stroke();
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line([[r.x + dx * 18, r.y + dy * 18], [r.x + dx * 26, r.y + dy * 26]]);
@@ -94,11 +118,10 @@ export function drawOverlay() {
       if (sel && S.lock >= 1) label('Verrouillé', p.x, p.y - s - 20, YELLOW);
       if (sel && f.type === 'boss') label(f.name, p.x, p.y + s + 35, YELLOW);
     } else {
-      const a = Math.atan2(-p.vy, p.vx), rx = W * 0.4, ry = H * 0.36, x = W / 2 + Math.cos(a) * rx, y = H / 2 + Math.sin(a) * ry;
-      ox.save(); ox.translate(x, y); ox.rotate(a); ox.fillStyle = sel ? YELLOW : RED; ox.strokeStyle = INK; ox.lineWidth = 5; ox.lineJoin = 'round';
-      ox.beginPath(); ox.moveTo(12, 0); ox.lineTo(-7, -9); ox.lineTo(-3, 0); ox.lineTo(-7, 9); ox.closePath(); ox.stroke(); ox.fill(); ox.restore();
+      pointer(p, W, H, sel ? YELLOW : RED);
     }
   }
+  for (const a of allies) drawAlly(a, W, H);
   let incoming = false;
   for (const m of world.missiles) if (m.target === S) {
     incoming = true;
@@ -106,6 +129,12 @@ export function drawOverlay() {
     if (p.on) inked(YELLOW, 3, () => { ox.beginPath(); ox.arc(p.x, p.y, 15, 0, 7); ox.stroke(); });
   }
   if (incoming && T % 0.4 < 0.25) { ox.font = '400 26px "Saira Stencil One", sans-serif'; label('Missile !', W / 2, H * 0.68, YELLOW); }
+  if (S.down) {
+    ox.font = '400 30px "Saira Stencil One", sans-serif'; label(S.down.out ? 'Hors combat' : S.down.save > 0 ? 'On te relève !' : 'À terre !', W / 2, H * 0.6, YELLOW);
+    ox.font = font(18); label(S.down.out ? 'Tu reviens à la fin de la vague' : `Un allié peut te relever pendant ${Math.ceil(S.down.bleed)} s`, W / 2, H * 0.6 + 28);
+    if (!S.down.out) rescueMark(W / 2, H * 0.6 - 48, S.down.save);
+    return;
+  }
   if (S.hurt > 0.01 || S.hp < S.spec.hp * 0.25) {
     const a = Math.max(S.hurt * 0.6, S.hp < S.spec.hp * 0.25 ? 0.18 + 0.1 * Math.sin(T * 6) : 0);
     const g = ox.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.65);

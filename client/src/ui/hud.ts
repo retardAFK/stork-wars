@@ -1,6 +1,6 @@
 import { phone } from '../engine/device';
 import { bestOf } from '../game/record';
-import { S, foes } from '../game/state';
+import { S, allies, foes } from '../game/state';
 import { here, progress } from '../game/stroll';
 import { $ } from './dom';
 
@@ -13,8 +13,20 @@ function drawStops() {
   if (el.childElementCount !== total) el.innerHTML = '<b></b>'.repeat(total);
   [...el.children].forEach((b, i) => b.classList.toggle('on', i < total - foes.length));
 }
+/** Équipiers : nom, coque, et ce qui leur arrive */
+function drawTeam() {
+  const el = $('team'); el.hidden = S.game !== 'coop' || !allies.length; if (el.hidden) return;
+  while (el.childElementCount > allies.length) el.lastElementChild!.remove();
+  while (el.childElementCount < allies.length) el.insertAdjacentHTML('beforeend', '<div class="mate"><b></b><small></small><div class="bar"><i></i></div></div>');
+  allies.forEach((a, i) => {
+    const [name, note, bar] = el.children[i].children as unknown as HTMLElement[], hp = a.down ? a.down.save : Math.max(0, a.hp / a.max), fill = bar.firstElementChild as HTMLElement;
+    name.textContent = a.name; note.textContent = a.down ? a.down.out ? 'hors combat' : `à relever, ${Math.ceil(a.down.bleed)} s` : a.away ? 'pilote auto' : String(a.kills);
+    el.children[i].classList.toggle('down', !!a.down); fill.style.width = `${hp * 100}%`; fill.style.backgroundColor = a.down ? '#ffc83d' : hp > 0.3 ? '#57c7ff' : '#e33a22';
+  });
+}
 export function updateHud() {
   if (S.game === 'balade') {
+    $('team').hidden = true;
     $('wave').textContent = here; $('left').textContent = progress();
     $('alt').textContent = S.perch?.down ? 'posé' : `${Math.max(0, Math.round(S.pos.y - S.ground))} m du sol · ${Math.round(S.speed * 3.6)} km/h`;
     return updateGauges();
@@ -23,7 +35,8 @@ export function updateHud() {
   $('wave').textContent = `Vague ${Math.max(1, S.wave)}`;
   drawStops();
   $('score').textContent = String(S.score);
-  $('best').textContent = `record ${Math.max(bestOf(S.level), S.score)}`;
+  $('best').textContent = S.game === 'coop' ? `${S.kills} abattu${S.kills > 1 ? 's' : ''} par toi` : `record ${Math.max(bestOf(S.level), S.score)}`;
+  drawTeam();
   $('alt').textContent = `${Math.max(0, Math.round(S.pos.y - S.ground))} m du sol · ${Math.round(S.speed * 3.6)} km/h${phone ? '' : ` · coque ${Math.ceil(S.hp)}/${S.spec.hp}`}`;
   const hp = S.hp / S.spec.hp, bar = $('hpbar').firstElementChild as HTMLElement;
   bar.style.width = `${hp * 100}%`; bar.style.backgroundColor = hp > 0.5 ? '#57c7ff' : hp > 0.25 ? '#ffc83d' : '#e33a22';

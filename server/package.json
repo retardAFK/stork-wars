@@ -1,0 +1,23 @@
+{
+  "name": "@stork-wars/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "build": "tsc --noEmit && node build.mjs"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/schema": "5.0.53",
+    "@colyseus/ws-transport": "0.18.5",
+    "@stork-wars/shared": "*",
+    "express": "^5.0.0"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "0.18.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

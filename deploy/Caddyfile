@@ -1,4 +1,7 @@
 {$DOMAIN:localhost} {
+	handle_path /jeu/* {
+		reverse_proxy game:2567
+	}
 	root * /srv
 	encode zstd gzip
 	@assets path /assets/*

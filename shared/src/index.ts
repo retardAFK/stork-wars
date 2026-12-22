@@ -10,3 +10,7 @@ export * from './terrain.ts';
 export * from './world.ts';
 export * from './brain.ts';
 export * from './duel.ts';
+export * from './geo.ts';
+export * from './wire.ts';
+export * from './coop.ts';
+export * from './replica.ts';

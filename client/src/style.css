@@ -18,7 +18,7 @@ html, body { height: 100%; overflow: hidden; background: #9fc4e8; color: var(--i
 button, select, input { font: 800 17px/1.2 var(--text); }
 button { position: relative; border: 0; padding: 9px 16px 10px; cursor: pointer; }
 button:hover:enabled { --fill: #ffe9ae; }
-select, input[type=search] { color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 0; padding: 6px 8px; }
+select, input:not([type=checkbox]) { color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 0; padding: 6px 8px; }
 select { cursor: pointer; }
 .big { --fill: var(--acc); --cut: 14px; font: 400 23px/1.1 var(--stencil); padding: 13px 30px 14px; }
 .big:hover:enabled { --fill: #ffdc80; }
@@ -90,6 +90,34 @@ kbd { font: 800 14px/1 var(--text); background: var(--steel); color: #fff; paddi
 #binds small { font-size: 15px; color: var(--mute); padding-left: 12px; }
 #settings .card > button { margin: 16px 8px 0 0; }
 
+/* Salon en ligne : le code sur une girouette de tram, l'équipage aux fenêtres de la rame */
+#salon { background: rgb(20 18 28 / .62); }
+#salon .card { width: min(720px, 100%); }
+#salon h1 { font-size: 46px; margin-bottom: 14px; }
+#salon-choix { display: grid; gap: 10px; justify-items: start; }
+#salon-choix p { margin: -4px 0 8px; }
+#salon .ligne { display: flex; gap: 10px; align-items: center; font-weight: 800; margin-bottom: 6px; }
+#salon input { user-select: text; width: 210px; }
+#salon-choix.invite > :is(#rapide, #creer, p) { display: none; }
+#rejoindre { display: flex; gap: 8px; align-items: stretch; }
+#salon #code { width: 112px; font: 400 23px/1 var(--stencil); letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+#girouette { display: flex; align-items: center; gap: 8px 16px; background: var(--ink); color: var(--acc); padding: 9px 14px; }
+#girouette span { font-weight: 800; font-size: 18px; }
+#salon-code { font: 400 38px/1 var(--stencil); letter-spacing: .14em; user-select: text; margin-right: auto; }
+#equipage { list-style: none; padding: 12px 12px 22px; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: linear-gradient(var(--red) 0 0) 0 calc(100% - 6px) / 100% 7px no-repeat, #d4d6dd; border: solid var(--ink); border-width: 0 4px 4px; }
+#equipage li { display: grid; justify-items: center; align-content: end; gap: 2px; min-height: 134px; padding: 4px 5px 8px; background: var(--paper); border: 3px solid var(--ink); text-align: center; line-height: 1.1; min-width: 0; }
+#equipage .moi { background: #fff3cf; } #equipage .libre { align-content: center; background: #b9d9ea; color: var(--mute); } #equipage .absent { opacity: .6; }
+#equipage canvas { width: 100%; max-width: 112px; aspect-ratio: 1.6; } #equipage strong { max-width: 100%; overflow-wrap: anywhere; } #equipage button { padding: 4px 10px 5px; font-size: 15px; --line: 2px; --cut: 6px; }
+#salon-reglages { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 8px; font-weight: 800; }
+select:disabled { opacity: 1; cursor: default; border-color: transparent; padding-left: 0; appearance: none; }
+#salon-depart { font-size: 20px; font-weight: 800; } #salon-depart:empty, #salon-etat:empty { display: none; }
+#partir { margin-top: 10px; } #salon-etat { margin-top: 10px; font-weight: 800; user-select: text; overflow-wrap: anywhere; } #salon-fermer { margin-top: 16px; }
+.tally { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; margin-top: 6px; }
+/* Équipiers en vol */
+#team { right: 14px; top: 96px; width: 196px; padding: 7px 13px 10px; }
+.mate { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: baseline; margin-top: 3px; line-height: 1.15; } .mate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mate small { font-size: 15px; color: var(--mute); } .mate .bar { grid-column: 1 / -1; height: 10px; border-width: 2px; } .mate.down small { color: #c22c18; font-weight: 800; }
+
 [data-game=balade] .fight { display: none !important; }
 
 /* Carte et téléportation */
@@ -155,6 +183,7 @@ kbd { font: 800 14px/1 var(--text); background: var(--steel); color: #fff; paddi
   #scorebox { top: 10px; right: calc(68px + env(safe-area-inset-right)); padding: 5px 12px 6px; } #score { font-size: 22px; } #best { font-size: 13px; line-height: 1; }
   #status { left: calc(132px + env(safe-area-inset-left)); top: 10px; bottom: auto; width: 178px; padding: 7px 11px 8px; pointer-events: none; }
   #status .row { margin-top: 2px; } #status small { font-size: 13px; line-height: 1.1; } .bar { height: 9px; border-width: 2px; } #hpbar { height: 14px; } .pips { gap: 2px; } .pips b { height: 10px; width: 7px; } #turbobar, #spbar { width: 84px; }
+  #team { right: auto; left: calc(12px + env(safe-area-inset-left)); top: 126px; width: 114px; padding: 4px 9px 7px; pointer-events: none; } .mate { font-size: 13px; margin-top: 1px; } .mate small { font-size: 12px; } .mate .bar { height: 7px; }
   #alt { margin-bottom: 3px; font-size: 13px; line-height: 1.1; white-space: nowrap; }
   #wavebox { min-width: 0; left: 54%; padding: 5px 16px 7px; } #wave { font-size: 18px; } #left { font-size: 14px; line-height: 1.1; }
   #stops { gap: 4px; margin-block: 3px 2px; } #stops b { width: 11px; height: 11px; border-width: 2px; } #stops::before { top: 4px; height: 3px; }
@@ -167,9 +196,11 @@ kbd { font: 800 14px/1 var(--text); background: var(--steel); color: #fff; paddi
   #rotate b { font: 400 30px/1.1 var(--stencil); }
 }
 @media (max-height: 520px) {
+  #salon h1 { font-size: 32px; margin-bottom: 6px; } #salon-choix { gap: 6px; } #equipage { padding: 7px 7px 15px; gap: 6px; } #equipage li { min-height: 86px; padding: 2px 3px 4px; font-size: 14px; } #equipage canvas { max-width: 70px; } #salon-code { font-size: 28px; } #girouette { padding: 5px 12px; } #salon-reglages { margin: 8px 0 4px; } #salon-fermer { margin-top: 8px; }
   .screen { padding-block: 10px 26px; } .card { padding: 18px 26px 20px; --cut: 16px; --line: 4px; } h1 { font-size: 36px; } #credits img { height: 18px; }
   :is(#pause, #over) .card { width: min(330px, 100%); gap: 9px; } :is(#pause, #over) h1 { font-size: 38px; margin-bottom: 2px; } #over h1 { font-size: 34px; }
   .big { font-size: 20px; padding: 10px 24px 11px; }
 }
 @media (max-height: 520px) and (pointer: fine) { #help { display: none !important; } #radar { width: 120px; height: 120px; bottom: 34px; } #status { bottom: 34px; padding: 6px 12px 8px; } }
+@media (max-width: 560px) { #salon .card { padding: 22px 18px 24px; } #equipage { grid-template-columns: repeat(2, minmax(0, 1fr)); } #girouette { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { #toast, #fade { transition: none; } }

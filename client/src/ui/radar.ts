@@ -2,7 +2,7 @@
 import { hidden, type Vec } from '@stork-wars/shared';
 import { D2R, toGeo } from '../engine/geo';
 import { communes, places } from '../game/stroll';
-import { S, foes, stealth, world } from '../game/state';
+import { S, allies, foes, stealth, world } from '../game/state';
 import { $ } from './dom';
 import { ignTile, mx, my } from './plan';
 
@@ -73,6 +73,13 @@ export function drawRadar() {
       g.fillStyle = p.found ? '#b9bcc6' : p.kind === 'lieu' ? YELLOW : '#57c7ff';
       g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r * 0.8, q.y); g.lineTo(q.x, q.y + r); g.lineTo(q.x - r * 0.8, q.y); g.closePath(); g.stroke(); g.fill();
     }
+  }
+  // Alliés : ailes bleues, et une croix s'il faut les relever
+  for (const a of allies) {
+    if (a.down?.out) continue;
+    const q = spot(a.pos, true)!; g.save(); g.translate(q.x, q.y); g.fillStyle = a.down ? YELLOW : '#57c7ff'; g.beginPath();
+    if (a.down) { g.rect(-2.5, -7, 5, 14); g.rect(-7, -2.5, 14, 5); } else { g.rotate(a.yaw - S.yaw); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); }
+    g.stroke(); g.fill(); g.restore();
   }
   // Ennemis : éclats rouges, chevron au-dessus ou en dessous selon l'altitude
   for (const f of foes) {

@@ -11,6 +11,7 @@ import { getPad } from './pad';
 import { S } from './state';
 import { clatter, toggleMigration, togglePerch } from './stroll';
 import { aimed, cycleTarget } from './targeting';
+import { playAgain } from '../online/salon';
 import { $ } from '../ui/dom';
 import { toggleMap } from '../ui/map';
 import { back, capturing, navigate, topScreen } from '../ui/nav';
@@ -117,7 +118,7 @@ const release = (e: PointerEvent) => {
 };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 
-$('again').onclick = startBattle; $('menu').onclick = toMenu; $('quit').onclick = toMenu; $('resume').onclick = () => pause(false);
+$('again').onclick = () => S.game === 'coop' ? playAgain() : startBattle(); $('menu').onclick = $('quit').onclick = () => toMenu(); $('resume').onclick = () => pause(false);
 
 // Manette
 const padPrev: boolean[] = [], wait = new Set<number>();   // wait : boutons déjà tenus au changement d'écran, ignorés jusqu'au relâchement
