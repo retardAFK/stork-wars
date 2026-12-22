@@ -8,6 +8,6 @@ const glowTex = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 export const glowSprite = (color: THREE.ColorRepresentation, size: number, opacity = 1) => {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(color).multiplyScalar(1.5), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   s.scale.setScalar(size); return s;
 };

@@ -1,10 +1,11 @@
 import { MOVES, newCharges, newTurbo, waveList } from '@stork-wars/shared';
 import { burst, initAudio, stopWind, tone } from '../effects/audio';
-import { explode, fire, smoke, sparks } from '../effects/particles';
+import { clearParticles, explode, sparks } from '../effects/particles';
+import { clearTrails } from '../effects/trails';
 import { phone } from '../engine/device';
 import { ox } from '../engine/view';
 import { cam } from './camera';
-import { disposeBird, spawnFoe } from './foes';
+import { removeFoe, spawnFoe } from './foes';
 import { keys } from './input';
 import { rumble } from './pad';
 import { player } from './player';
@@ -22,9 +23,9 @@ export function nextWave() {
   toast(list.includes('boss') ? `Vague ${S.wave} : un as ennemi arrive` : `Vague ${S.wave}`, 2400);
 }
 function clearBattle() {
-  while (foes.length) { disposeBird(foes.pop()!.bird); }
+  while (foes.length) { removeFoe(foes.pop()!); }
   while (missiles.length) removeMissile(0);
-  bullets.length = 0; decoys.length = 0; fire.clear(); smoke.clear(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = null;
+  bullets.length = 0; decoys.length = 0; clearParticles(); clearTrails(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = null;
 }
 let helpTimer: ReturnType<typeof setTimeout> | undefined;
 export function startBattle() {

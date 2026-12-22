@@ -12,5 +12,5 @@
     "skipLibCheck": true
   },
   "include": ["src", "../shared/src", "vite.config.ts"],
-  "exclude": ["../shared/src/*.test.ts"]
+  "exclude": ["../shared/src/*.test.ts", "src/**/*.test.ts"]
 }

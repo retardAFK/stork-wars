@@ -1,6 +1,8 @@
 import { tiles } from './city';
 import { phone } from './device';
 import { camera, fog, renderer } from './scene';
+import { LEVELS, newPace, stepPace } from './pace';
+import { setHalo } from './post';
 import { $ } from '../ui/dom';
 
 // [erreur écran visée, densité de pixels, distance de brume, mémoire cache en Mo]
@@ -10,14 +12,21 @@ const QUALITY: Record<Quality, [number, number, number, number]> = {
 };
 export let baseError = 11;
 tiles.loadSiblings = false;
+// Qualité automatique, par-dessus le réglage choisi
+let auto = newPace(), density = 1, rich = false;
+function applyPace() {
+  const [halo, share] = LEVELS[auto.level];
+  setHalo(halo && rich); renderer.setPixelRatio(density * share);
+}
+export function pace(dt: number) { if (stepPace(auto, dt)) applyPace(); }
 function setQuality(name: Quality) {
   const [err, dpr, far, mb] = QUALITY[name];
   tiles.errorTarget = baseError = err;
   tiles.lruCache.maxBytesSize = mb * 1e6;
   tiles.lruCache.minBytesSize = mb * 0.65e6;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, dpr));
   fog.far = far; fog.near = far * 0.08;
-  resize();
+  density = Math.min(devicePixelRatio, dpr); rich = name === 'mid' || name === 'high';
+  auto = newPace(); applyPace(); resize();
 }
 export const ov = $<HTMLCanvasElement>('ov'), ox = ov.getContext('2d')!;
 function resize() {

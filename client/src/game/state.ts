@@ -1,17 +1,20 @@
 import { BIRDS, newCharges, newTurbo, type BirdKind, type BirdSpec, type Charges, type FoeSpec, type FoeType, type MoveKind, type Turbo } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { type Bird } from '../birds/factory';
+import { type newTrail } from '../effects/trails';
 import { V } from '../engine/math';
 
 export interface Decoy { p: THREE.Vector3; v: THREE.Vector3; life: number }
 interface Bullet { p: THREE.Vector3; v: THREE.Vector3; life: number; dmg: number; mine: boolean }
-export interface Missile { mesh: THREE.Mesh; v: THREE.Vector3; target: Foe | Decoy | 'player' | null; mine: boolean; dmg: number; life: number }
+export interface Missile { mesh: THREE.Mesh; v: THREE.Vector3; target: Foe | Decoy | 'player' | null; mine: boolean; dmg: number; life: number; trail: ReturnType<typeof newTrail> }
 export interface Foe {
   type: FoeType; def: FoeSpec; bird: Bird; name: string;
   pos: THREE.Vector3; vel: THREE.Vector3; yaw: number; pitch: number; roll: number; speed: number;
   hp: number; max: number; radius: number; hit: number; dead: boolean;
   state: 'attack' | 'break' | 'search'; stT: number; goal: THREE.Vector3; flank: THREE.Vector3;
   cd: number; burst: number; shotT: number; mcd: number;
+  /** Traînées du bout des ailes, pour les as */
+  trails: ReturnType<typeof newTrail>[];
 }
 interface State {
   mode: 'menu' | 'play' | 'pause' | 'over'; game: 'survie' | 'balade'; kind: BirdKind; spec: BirdSpec;

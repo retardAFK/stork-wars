@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-`npm test` vérifie les règles partagées (turbo, figures, communes).
+`npm test` vérifie les règles partagées (turbo, figures, communes) et la qualité automatique.
 
 `npm run build` vérifie les types puis génère le site dans `client/dist`.
 
@@ -20,9 +20,9 @@ npm run dev
 
 | Dossier | Contenu |
 |---|---|
-| `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain |
+| `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain ; ambiances dans `mood.ts`, ombre de l'oiseau dans `shadow.ts`, halo dans `post.ts`, qualité automatique dans `pace.ts` |
 | `client/src/birds` | fabrique et animation des oiseaux |
-| `client/src/effects` | particules, sons |
+| `client/src/effects` | particules, traînées, sons |
 | `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
 | `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
