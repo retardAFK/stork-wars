@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
+  <script type="module" crossorigin src="./assets/index-BasZ7bZy.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DhOf0XEl.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ov"></canvas>
+
+<div id="hud" hidden>
+  <div class="panel" id="wavebox"><div id="wave">Vague 1</div><div id="left"></div></div>
+  <div class="panel" id="scorebox"><div id="score">0</div><div id="best"></div></div>
+  <div class="panel" id="status">
+    <div id="bname"></div><div id="alt"></div>
+    <div class="bar" id="hpbar"><i></i></div>
+    <div class="row"><small>Missiles <kbd>R</kbd></small><div class="pips" id="mis"></div></div>
+    <div class="row"><small>Leurres <kbd>G</kbd></small><div class="pips" id="decs"></div></div>
+    <div class="row"><small><span id="spname"></span> <kbd>E</kbd></small><div class="bar" id="spbar"><i></i></div></div>
+  </div>
+  <canvas id="radar" width="220" height="220"></canvas>
+  <div class="panel" id="help">
+    <div><span>Tourner</span><span><kbd>Q</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span></div>
+    <div><span>Monter / descendre</span><span><kbd>Z</kbd> <kbd>S</kbd> / <kbd>↑</kbd> <kbd>↓</kbd></span></div>
+    <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
+    <div><span>Piqué / freiner</span><span><kbd>Maj</kbd> / <kbd>X</kbd></span></div>
+    <div><span>Plumes d'acier</span><span><kbd>F</kbd> ou clic</span></div>
+    <div><span>Plume-missile</span><span><kbd>R</kbd> ou clic droit</span></div>
+    <div><span>Leurres</span><span><kbd>G</kbd></span></div>
+    <div><span>Pouvoir</span><span><kbd>E</kbd></span></div>
+    <div><span>Changer de cible</span><span><kbd>Tab</kbd></span></div>
+    <div><span>Vue / pause</span><span><kbd>V</kbd> / <kbd>P</kbd></span></div>
+    <div><span>Son / cette aide</span><span><kbd>N</kbd> / <kbd>H</kbd></span></div>
+  </div>
+  <div id="warn" hidden></div>
+  <div id="touch">
+    <button data-tap="KeyG">Leurre</button><button data-tap="KeyE">Pouvoir</button><button data-tap="KeyR">Missile</button>
+    <button data-hold="ShiftLeft">Piqué</button><button data-hold="Space">Vite</button><button data-hold="KeyF">Tir</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div class="screen" id="start">
+  <div class="card">
+    <h1>Stork Wars</h1>
+    <p>Des vagues d'oiseaux-drones attaquent Strasbourg. Choisis ton oiseau mécanique et tiens le ciel le plus longtemps possible.</p>
+    <div id="birds"></div>
+    <div class="opts">
+      <label>Zone de combat <select id="arena"></select></label>
+      <label>Qualité <select id="quality">
+        <option value="low">Fluide</option><option value="mid" selected>Équilibrée</option><option value="high">Détaillée</option>
+      </select></label>
+    </div>
+    <div class="keys">
+      <div><span>Diriger</span><span><kbd>Z Q S D</kbd> / <kbd>flèches</kbd></span></div>
+      <div><span>Plumes d'acier</span><span><kbd>F</kbd> / clic</span></div>
+      <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
+      <div><span>Plume-missile</span><span><kbd>R</kbd> / clic droit</span></div>
+      <div><span>Piqué</span><span><kbd>Maj</kbd></span></div>
+      <div><span>Leurres / pouvoir</span><span><kbd>G</kbd> / <kbd>E</kbd></span></div>
+    </div>
+    <button class="big" id="go" disabled>Combattre</button>
+    <div id="load">Chargement de la ville…</div>
+  </div>
+</div>
+
+<div class="screen" id="pause" hidden>
+  <div class="card" style="width:min(360px,100%)">
+    <h1>Pause</h1>
+    <button class="big" id="resume">Reprendre</button><br>
+    <button id="quit" style="margin-top:10px">Changer d'oiseau ou de zone</button>
+  </div>
+</div>
+
+<div class="screen" id="over" hidden>
+  <div class="card" style="width:min(420px,100%)">
+    <h1>Oiseau abattu</h1>
+    <p id="result"></p>
+    <button class="big" id="again">Rejouer</button><br>
+    <button id="menu" style="margin-top:10px">Changer d'oiseau ou de zone</button>
+  </div>
+</div>
+
+<div id="credits">
+  <img src="https://odacit.3d.strasbourg.eu/src/img/logo/logo-strasbourg50p.jpg" alt="Eurométropole de Strasbourg" onerror="this.remove()">
+  <img src="https://odacit.3d.strasbourg.eu/src/img/logo/logo-ue50p.jpg" alt="Union européenne" onerror="this.remove()">
+  <img src="https://odacit.3d.strasbourg.eu/src/img/logo/FederSengage50p.jpg" alt="FEDER" onerror="this.remove()">
+  <img src="https://odacit.3d.strasbourg.eu/src/img/logo/logo-datagrandest50p.jpg" alt="DataGrandEst" onerror="this.remove()">
+  <span>Ville et Eurométropole de Strasbourg - Données produites avec le soutien du FEDER et de DataGrandEst · Photomaillage 3D 2022 (Licence Ouverte 2.0) · Plan © IGN</span>
+</div>
+
+<script>
+  setTimeout(() => {
+    if (!window.__booted) document.getElementById('load').textContent =
+      "Le jeu ne se charge pas. Vérifie ta connexion puis recharge la page.";
+  }, 15000);
+</script>
+
+</body>
+</html>
