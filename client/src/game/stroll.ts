@@ -1,8 +1,8 @@
 // Mode Balade : découverte des communes et des lieux, se poser, se téléporter
-import { COMMUNES, METROPOLE, PLACES } from '@stork-wars/shared';
+import { COMMUNES, METROPOLE, PLACES, communeAt } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { tone } from '../effects/audio';
-import { toLocal } from '../engine/geo';
+import { toGeo, toLocal } from '../engine/geo';
 import { hcache, surfaceAt } from '../engine/heights';
 import { angleDiff, damp, fwd } from '../engine/math';
 import { frame } from '../engine/time';
@@ -17,7 +17,7 @@ export interface Spot { id: string; nom: string; kind: 'commune' | 'lieu'; lat: 
 const STORE = 'stork-wars-balade';
 const known = new Set<string>((() => { try { const v = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })());
 const spot = (kind: Spot['kind']) => ([id, nom, lat, lon]: [string, string, number, number]): Spot => ({ id, nom, kind, lat, lon, pos: toLocal(lat, lon, 0), found: known.has(id) });
-export const communes = COMMUNES.map(spot('commune')), places = PLACES.map(spot('lieu'));
+export const communes = COMMUNES.map(c => spot('commune')([c.code, c.nom, c.lat, c.lon])), places = PLACES.map(spot('lieu'));
 const count = (l: Spot[]) => l.filter(s => s.found).length;
 export const progress = () => `Communes ${count(communes)}/${communes.length} · Lieux ${count(places)}/${places.length}`;
 
@@ -26,10 +26,10 @@ export let here = '';
 const flat = (p: THREE.Vector3) => Math.hypot(p.x - S.pos.x, p.z - S.pos.z);
 export function updateStroll() {
   if (frame % 15) return;
-  const near = places.find(p => flat(p.pos) < 170) ?? communes.find(c => flat(c.pos) < 550);
-  if (!near) return;
-  here = near.nom;
-  if (near.found) return;
+  const geo = toGeo(S.pos), code = communeAt(geo.lat, geo.lon)?.code;
+  const lieu = places.find(p => flat(p.pos) < 170), commune = communes.find(c => c.id === code);
+  here = (lieu ?? commune)?.nom ?? "Hors de l'Eurométropole";
+  const near = [lieu, commune].find(s => s && !s.found); if (!near) return;
   near.found = true; known.add(near.id);
   try { localStorage.setItem(STORE, JSON.stringify([...known])); } catch {}
   const list = near.kind === 'lieu' ? places : communes, all = count(list) === list.length;

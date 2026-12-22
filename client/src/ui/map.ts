@@ -1,5 +1,5 @@
 // Carte de la Balade : communes et lieux découverts, téléportation par clic ou par recherche
-import { METROPOLE } from '@stork-wars/shared';
+import { COMMUNES, METROPOLE } from '@stork-wars/shared';
 import { stopWind } from '../effects/audio';
 import { toGeo } from '../engine/geo';
 import { clamp } from '../engine/math';
@@ -16,6 +16,7 @@ const screen = $('map'), canvas = $<HTMLCanvasElement>('mapview'), g = canvas.ge
 const field = $<HTMLInputElement>('mapsearch'), list = $('maphits'), note = $('mapnote');
 const box = { x0: mx(METROPOLE.w), x1: mx(METROPOLE.e), y0: my(METROPOLE.n), y1: my(METROPOLE.s) };
 const view = { x: 0, y: 0, zoom: 12.5 };                       // centre en Mercator, niveau de zoom continu
+const byCode = new Map(communes.map(c => [c.id, c]));
 let raf = 0, padUsed = false;
 const scale = () => 2 ** view.zoom * 256;
 const at = (px: number, py: number) => ({ x: view.x + (px - innerWidth / 2) / scale(), y: view.y + (py - innerHeight / 2) / scale() });
@@ -36,8 +37,14 @@ function draw() {
     const img = ignTile(z, tx, ty); if (img) g.drawImage(img, sx(tx / 2 ** z), sy(ty / 2 ** z), size + 0.5, size + 0.5);
   }
   g.fillStyle = 'rgba(18,26,36,.35)'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#d9b05c'; g.lineWidth = 2; g.strokeRect(sx(box.x0), sy(box.y0), (box.x1 - box.x0) * n, (box.y1 - box.y0) * n);
-  g.textAlign = 'center'; g.lineJoin = 'round';
+  g.lineJoin = 'round'; g.strokeStyle = '#d9b05c'; g.lineWidth = 1.5;
+  COMMUNES.forEach((c, i) => {                                 // une commune découverte prend sa couleur
+    g.beginPath();
+    for (const ring of c.contour) { ring.forEach(([lon, lat], k) => k ? g.lineTo(sx(mx(lon)), sy(my(lat))) : g.moveTo(sx(mx(lon)), sy(my(lat)))); g.closePath(); }
+    if (byCode.get(c.code)!.found) { g.fillStyle = `hsl(${i * 137 % 360} 65% 55% / .38)`; g.fill(); }
+    g.stroke();
+  });
+  g.textAlign = 'center';
   for (const s of [...communes, ...places]) {
     const x = sx(mx(s.lon)), y = sy(my(s.lat)); if (x < -80 || y < -40 || x > W + 80 || y > H + 40) continue;
     const lieu = s.kind === 'lieu'; if (lieu && view.zoom < 12) continue;
