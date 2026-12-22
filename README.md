@@ -37,6 +37,8 @@ npm run dev
 sudo bash deploy/install.sh COMMIT_DE_LA_BRANCHE_SITE
 ```
 
+Pour les mises à jour automatiques, lancer ensuite une seule fois `sudo bash deploy/auto-update.sh COMMIT_DE_MAIN`. À chaque fusion dans `main`, GitHub Actions construit le site dans la branche `site`, et le serveur récupère la nouvelle version en quelques minutes (journal : `journalctl -u storkwars-update`).
+
 ### Sur un serveur vide, avec Docker
 
 Les ports 80 et 443 doivent être libres et le domaine pointer vers le serveur.
