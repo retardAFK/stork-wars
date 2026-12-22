@@ -4,3 +4,5 @@ export const TILESET = 'https://s3.eu-west-2.wasabisys.com/ems-sgct-photomaillag
 export const ignTileURL = (z: number, x: number, y: number) => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
   '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM' +
   `&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+/** Géocodage de la Géoplateforme (adresses, rues, communes et lieux) */
+export const GEOCODE = 'https://data.geopf.fr/geocodage/search';

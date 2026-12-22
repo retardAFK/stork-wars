@@ -24,11 +24,15 @@ export function nextWave() {
 function clearBattle() {
   while (foes.length) { disposeBird(foes.pop()!.bird); }
   while (missiles.length) removeMissile(0);
-  bullets.length = 0; decoys.length = 0; fire.clear(); smoke.clear(); S.target = null; S.lock = 0; S.dash = S.move = null;
+  bullets.length = 0; decoys.length = 0; fire.clear(); smoke.clear(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = null;
 }
 let helpTimer: ReturnType<typeof setTimeout> | undefined;
 export function startBattle() {
-  clearBattle(); initAudio();
+  begin('survie'); toast('Les drones arrivent. Prépare-toi !', 2400);
+}
+/** Remet l'oiseau à neuf et entre en jeu, au-dessus de la zone choisie */
+export function begin(game: typeof S.game) {
+  clearBattle(); initAudio(); S.game = game; document.body.dataset.game = game;
   const spec = S.spec;
   S.mode = 'play'; S.hp = spec.hp; S.missiles = spec.missiles; S.decoys = 3; S.misT = S.decT = S.spCd = S.spOn = S.hurt = S.shake = 0;
   S.score = 0; S.wave = 0; S.next = 3; S.pitch = 0; S.roll = 0; S.speed = spec.cruise; S.yaw = 0;
@@ -36,12 +40,11 @@ export function startBattle() {
   S.turbo = newTurbo(); S.charges = newCharges(); S.safe = 0;
   $('start').hidden = $('over').hidden = $('pause').hidden = true; $('hud').hidden = false; document.body.classList.add('flying');
   player.group.scale.setScalar(1.6);
-  $('bname').textContent = spec.nom; $('spname').textContent = spec.sp;
+  $('bname').textContent = spec.nom; $('spname').textContent = spec.sp; $('btn-power').textContent = game === 'balade' ? 'Se poser' : 'Pouvoir';
   $('moves').innerHTML = '<b></b>'.repeat(MOVES.charges);
   $('mis').innerHTML = '<b></b>'.repeat(spec.missiles); $('decs').innerHTML = '<b></b>'.repeat(3);
   renderHelp(); $('help').hidden = false; clearTimeout(helpTimer); helpTimer = setTimeout(() => $('help').hidden = true, 12000);
   (document.activeElement as HTMLElement | null)?.blur(); landscape();
-  toast('Les drones arrivent. Prépare-toi !', 2400);
 }
 /** Sur téléphone : plein écran, en paysage quand le navigateur sait le faire */
 function landscape() {
@@ -73,4 +76,4 @@ export function hurt(dmg: number) {
 }
 registerScreen('pause', { back: () => pause(false) });
 registerScreen('over', { back: toMenu });
-if (phone) matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) pause(true); });
+if (phone) matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches && $('map').hidden) pause(true); });

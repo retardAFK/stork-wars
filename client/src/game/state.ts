@@ -25,13 +25,15 @@ interface State {
   turbo: Turbo; charges: Charges;
   /** Figure en cours : temps écoulé et assiette au départ */
   move: { kind: MoveKind; t: number; pitch: number; roll: number; up: boolean; side: number } | null;
+  /** Posé, ou en train de se poser (Balade) */
+  perch: { down: boolean } | null;
   /** Secondes pendant lesquelles l'oiseau est intouchable */
   safe: number;
 }
 export const S: State = { mode: 'menu', game: 'survie', kind: 'cigogne', spec: BIRDS.cigogne, pos: V(0, 140, 400), vel: V(), yaw: 0, pitch: 0, roll: 0, speed: 28, ground: 0, hp: 100,
   missiles: 0, decoys: 3, misT: 0, decT: 0, spCd: 0, spOn: 0, gunT: 0, view: 0, hurt: 0, target: null, lock: 0, dash: null,
   score: 0, wave: 0, next: 0, arena: V(), boost: false, shake: 0, side: 1,
-  turbo: newTurbo(), charges: newCharges(), move: null, safe: 0 };
+  turbo: newTurbo(), charges: newCharges(), move: null, perch: null, safe: 0 };
 
 export const foes: Foe[] = [];
 export const bullets: Bullet[] = [];

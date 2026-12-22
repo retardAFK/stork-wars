@@ -18,24 +18,24 @@
 
 <div id="hud" hidden>
   <div class="panel" id="wavebox"><div id="wave">Vague 1</div><div id="left"></div></div>
-  <div class="panel" id="scorebox"><div id="score">0</div><div id="best"></div></div>
+  <div class="panel fight" id="scorebox"><div id="score">0</div><div id="best"></div></div>
   <div class="panel" id="status">
     <div id="bname"></div><div id="alt"></div>
-    <div class="bar" id="hpbar"><i></i></div>
+    <div class="bar fight" id="hpbar"><i></i></div>
     <div class="row"><small>Turbo <kbd data-hint="turbo"></kbd></small><div class="bar" id="turbobar"><i></i></div></div>
     <div class="row"><small>Figures</small><div class="pips" id="moves"></div></div>
-    <div class="row"><small>Missiles <kbd data-hint="missile"></kbd></small><div class="pips" id="mis"></div></div>
-    <div class="row"><small>Leurres <kbd data-hint="decoy"></kbd></small><div class="pips" id="decs"></div></div>
-    <div class="row"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
+    <div class="row fight"><small>Missiles <kbd data-hint="missile"></kbd></small><div class="pips" id="mis"></div></div>
+    <div class="row fight"><small>Leurres <kbd data-hint="decoy"></kbd></small><div class="pips" id="decs"></div></div>
+    <div class="row fight"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
   </div>
   <canvas id="radar" width="220" height="220"></canvas>
   <div class="panel" id="help"></div>
   <div id="warn" hidden></div>
   <div id="stick"><i></i></div>
   <div id="touch">
-    <button class="t-guns" data-act="guns" data-hold>Tir</button><button class="t-turbo" data-act="turbo" data-hold>Turbo</button>
-    <button class="t-missile" data-act="missile">Missile</button><button class="t-power" data-act="power">Pouvoir</button>
-    <button class="t-decoy" data-act="decoy">Leurre</button><button class="t-target" data-act="target">Cible</button>
+    <button class="t-guns fight" data-act="guns" data-hold>Tir</button><button class="t-turbo" data-act="turbo" data-hold>Turbo</button>
+    <button class="t-missile fight" data-act="missile">Missile</button><button class="t-power" data-act="power" id="btn-power">Pouvoir</button>
+    <button class="t-decoy fight" data-act="decoy">Leurre</button><button class="t-target fight" data-act="target">Cible</button>
     <button class="t-slow" data-act="slow" data-hold>Frein / piqué</button>
     <button class="t-pause" data-act="pause" aria-label="Pause">II</button><button class="t-map" data-act="map">Carte</button>
   </div>
@@ -100,6 +100,17 @@
   </div>
 </div>
 
+<div class="screen" id="map" hidden>
+  <canvas id="mapview" tabindex="0" aria-label="Carte de l'Eurométropole"></canvas>
+  <div class="panel" id="mapbox">
+    <input id="mapsearch" type="search" placeholder="Adresse, rue, commune ou lieu" aria-label="Adresse, rue, commune ou lieu" autocomplete="off" enterkeyhint="go">
+    <div id="maphits"></div><small id="mapnote" role="status"></small>
+  </div>
+  <div class="panel" id="mapinfo"><span id="mapcount"></span><small>Choisis un point de la carte pour t'y téléporter</small></div>
+  <button class="big" id="mapclose">Fermer</button>
+</div>
+
+<div id="fade"></div>
 <div id="rotate"><b>Tourne ton téléphone</b><span>Stork Wars se joue en paysage.</span></div>
 
 <div id="credits">

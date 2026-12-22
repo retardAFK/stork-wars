@@ -9,8 +9,10 @@ import { cam } from './camera';
 import { startMove } from './moves';
 import { getPad } from './pad';
 import { S } from './state';
+import { togglePerch } from './stroll';
 import { aimed, cycleTarget } from './targeting';
 import { $ } from '../ui/dom';
+import { toggleMap } from '../ui/map';
 import { back, capturing, navigate, topScreen } from '../ui/nav';
 import { toast } from '../ui/toast';
 
@@ -21,13 +23,15 @@ const FIGURE: Partial<Record<Action, MoveKind>> = { left: 'left', right: 'right'
 export function press(a: Action): void {
   if (a === 'pause') return S.mode === 'play' ? pause(true) : back();
   if (a === 'mute') return toast(toggleMute() ? 'Son coupé' : 'Son activé', 900);
+  if (a === 'map') return toggleMap();
   if (S.mode !== 'play') return;
+  if (a === 'view') S.view = (S.view + 1) % 3;
+  if (a === 'help') $('help').hidden = !$('help').hidden;
+  if (S.game === 'balade') { if (a === 'power') togglePerch(); return; }
   if (a === 'missile') fireMissile();
   if (a === 'decoy') dropDecoys();
   if (a === 'power') special();
   if (a === 'target') cycleTarget();
-  if (a === 'view') S.view = (S.view + 1) % 3;
-  if (a === 'help') $('help').hidden = !$('help').hidden;
 }
 
 // Clavier. Double appui sur une direction, ou touche « figure » + direction.

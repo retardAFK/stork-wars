@@ -8,7 +8,7 @@ import { toast } from '../ui/toast';
 
 /** Tonneau, looping ou demi-tour. Consomme une charge. */
 export function startMove(kind: MoveKind) {
-  if (S.mode !== 'play' || S.move || S.dash) return;
+  if (S.mode !== 'play' || S.move || S.dash || S.perch) return;
   if (S.charges.n <= 0) { tone(180, 0.12, 0.08); return toast('Figures en recharge', 700); }
   S.charges.n--;
   // le demi-tour passe par le haut s'il n'y a pas la place de plonger
