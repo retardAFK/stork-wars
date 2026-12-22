@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-`npm test` vérifie les règles partagées (turbo, figures, communes) et la qualité automatique.
+`npm test` vérifie les règles partagées (turbo, figures, communes), les bots et la qualité automatique. `node tools/duels.mjs` fait jouer des parties bots contre bots au-dessus de la vraie ville, pour l'équilibrage.
 
 `npm run build` vérifie les types puis génère le site dans `client/dist`.
 
@@ -23,11 +23,11 @@ npm run dev
 | `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain ; ambiances dans `mood.ts`, ombre de l'oiseau dans `shadow.ts`, halo dans `post.ts`, qualité automatique dans `pace.ts` |
 | `client/src/birds` | oiseaux : chargement des modèles, matière « bande dessinée » (`toon.ts`), animation. Les `.glb` sont dans `client/public/birds` |
 | `client/src/effects` | particules, onomatopées (`comic.ts`), traînées, sons |
-| `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
+| `client/src/game` | partie en cours, commandes, dessin des ennemis et des tirs ; `events.ts` donne les effets et les sons de ce que le combat annonce |
 | `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts`, la carte dans `map.ts` et son fond vectoriel dans `basemap.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
-| `shared/src` | oiseaux et ennemis, turbo et figures, zones, vagues, communes et lieux (servira aussi au serveur) |
-| `tools` | `communes.mjs` régénère les contours des communes depuis l'API Géo ; `birds` fabrique les six oiseaux avec Blender (`python tools/birds/build.py cigogne`) |
+| `shared/src` | règles sans affichage, qui serviront aussi au serveur : vol, armes et pouvoirs (`world.ts`), intelligence des bots et niveaux (`brain.ts`), parties simulées (`duel.ts`), hauteurs (`terrain.ts`), oiseaux et ennemis, vagues, zones, communes et lieux |
+| `tools` | `bake-heights.mjs` relève les hauteurs de la ville autour des zones de combat, à refaire si une zone change ; `duels.mjs` équilibre les bots ; `communes.mjs` régénère les contours des communes depuis l'API Géo ; `birds` fabrique les six oiseaux avec Blender (`python tools/birds/build.py cigogne`) |
 | `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |
 
 ## Mettre en ligne

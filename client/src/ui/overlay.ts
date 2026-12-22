@@ -1,3 +1,4 @@
+import { hidden } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { D2R } from '../engine/geo';
 import { V, clamp, fwd, tmpA, tmpC } from '../engine/math';
@@ -5,7 +6,7 @@ import { camera } from '../engine/scene';
 import { T } from '../engine/time';
 import { ox } from '../engine/view';
 import { cam } from '../game/camera';
-import { S, foes, missiles } from '../game/state';
+import { S, foes, world } from '../game/state';
 import { communes, places, type Spot } from '../game/stroll';
 
 const pv = V();
@@ -77,6 +78,7 @@ export function drawOverlay() {
   ox.font = font(15); ox.textAlign = 'center';
   if (S.game === 'balade') drawSpots();
   for (const f of foes) {
+    if (hidden(f)) continue;
     const p = project(f.pos), dist = f.pos.distanceTo(S.pos), sel = f === S.target;
     if (p.on) {
       const s = clamp(f.radius * focal / Math.max(1, p.behind ? 1 : camera.position.distanceTo(f.pos)), 13, 80);
@@ -98,9 +100,9 @@ export function drawOverlay() {
     }
   }
   let incoming = false;
-  for (const m of missiles) if (!m.mine && m.target === 'player') {
+  for (const m of world.missiles) if (m.target === S) {
     incoming = true;
-    const p = project(m.mesh.position);
+    const p = project(tmpA.set(m.p.x, m.p.y, m.p.z));
     if (p.on) inked(YELLOW, 3, () => { ox.beginPath(); ox.arc(p.x, p.y, 15, 0, 7); ox.stroke(); });
   }
   if (incoming && T % 0.4 < 0.25) { ox.font = '400 26px "Saira Stencil One", sans-serif'; label('Missile !', W / 2, H * 0.68, YELLOW); }

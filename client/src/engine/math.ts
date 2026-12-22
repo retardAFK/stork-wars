@@ -13,9 +13,3 @@ export const Z = V(0, 0, 1);
 export const dummy = new THREE.Object3D();
 
 export const tmpA = V(), tmpB = V(), tmpC = V();
-
-export function segmentHit(p0: THREE.Vector3, p1: THREE.Vector3, c: THREE.Vector3, r: number) {
-  const d = tmpA.copy(p1).sub(p0), l2 = d.lengthSq();
-  const t = l2 ? clamp(tmpB.copy(c).sub(p0).dot(d) / l2, 0, 1) : 0;
-  return tmpB.copy(p0).addScaledVector(d, t).distanceToSquared(c) < r * r;
-}

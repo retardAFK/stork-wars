@@ -26,10 +26,10 @@ export type MoveKind = 'left' | 'right' | 'loop' | 'turn';
 export const MOVES = { charges: 2, recharge: 4, safe: 0.5, shift: 14, back: 30, dodge: 0.8 };   // back : recul du looping, en mètres, pour ressortir derrière le poursuivant
 export const MOVE_TIME: Record<MoveKind, number> = { left: 0.6, right: 0.6, loop: 2, turn: 1.5 };
 export interface Charges { n: number; t: number }
-export const newCharges = (): Charges => ({ n: MOVES.charges, t: 0 });
+export const newCharges = (n = MOVES.charges): Charges => ({ n, t: 0 });
 /** Chaque charge demande son propre délai de recharge, l'une après l'autre */
-export function stepCharges(c: Charges, dt: number) {
-  if (c.n >= MOVES.charges) { c.t = 0; return; }
+export function stepCharges(c: Charges, dt: number, max = MOVES.charges) {
+  if (c.n >= max) { c.t = 0; return; }
   c.t += dt;
   if (c.t >= MOVES.recharge) { c.t -= MOVES.recharge; c.n++; }
 }

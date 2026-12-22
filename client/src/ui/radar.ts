@@ -1,8 +1,8 @@
 // Radar : plan de la ville cerclé d'encre, cap vers le haut
-import * as THREE from 'three';
+import { hidden, type Vec } from '@stork-wars/shared';
 import { D2R, toGeo } from '../engine/geo';
 import { communes, places } from '../game/stroll';
-import { S, foes, missiles, stealth } from '../game/state';
+import { S, foes, stealth, world } from '../game/state';
 import { $ } from './dom';
 import { ignTile, mx, my } from './plan';
 
@@ -57,7 +57,7 @@ export function drawRadar() {
 
   const c = Math.cos(S.yaw), s = Math.sin(S.yaw);
   /** Position sur le cadran, ramenée au bord si `keep` ; null si hors du cadran */
-  const spot = (p: THREE.Vector3, keep: boolean) => {
+  const spot = (p: Vec, keep: boolean) => {
     const dx = (p.x - S.pos.x) / mpp * K, dy = (p.z - S.pos.z) / mpp * K;
     const x = dx * c + dy * s, y = -dx * s + dy * c, l = Math.hypot(x, y), far = l > R - 7;
     if (far && !keep) return null;
@@ -76,6 +76,7 @@ export function drawRadar() {
   }
   // Ennemis : éclats rouges, chevron au-dessus ou en dessous selon l'altitude
   for (const f of foes) {
+    if (hidden(f)) continue;
     const q = spot(f.pos, true)!, r = f.type === 'corbeau' ? 5.5 : 8, dy = f.pos.y - S.pos.y;
     g.fillStyle = f.type === 'boss' ? YELLOW : RED;
     g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r * 0.62, q.y - r * 0.1); g.lineTo(q.x + r * 0.18, q.y + r); g.lineTo(q.x - r * 0.62, q.y + r * 0.2); g.closePath(); g.stroke(); g.fill();
@@ -84,7 +85,7 @@ export function drawRadar() {
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(q.x - 4, y); g.lineTo(q.x, y + u * 5); g.lineTo(q.x + 4, y); g.closePath(); g.stroke(); g.fill();
     }
   }
-  for (const m of missiles) if (!m.mine) { const q = spot(m.mesh.position, false); if (q) { g.fillStyle = YELLOW; g.beginPath(); g.arc(q.x, q.y, 3, 0, 7); g.stroke(); g.fill(); } }
+  for (const m of world.missiles) if (m.by !== S) { const q = spot(m.p, false); if (q) { g.fillStyle = YELLOW; g.beginPath(); g.arc(q.x, q.y, 3, 0, 7); g.stroke(); g.fill(); } }
   g.fillStyle = stealth() ? '#57c7ff' : '#fff'; g.strokeStyle = INK;
   g.beginPath(); g.moveTo(C, C - 10); g.lineTo(C + 7, C + 8); g.lineTo(C, C + 4); g.lineTo(C - 7, C + 8); g.closePath(); g.fill(); g.stroke();
 }

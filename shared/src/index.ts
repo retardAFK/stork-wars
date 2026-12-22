@@ -5,3 +5,8 @@ export * from './foes.ts';
 export * from './waves.ts';
 export * from './moves.ts';
 export * from './places.ts';
+export * from './vec.ts';
+export * from './terrain.ts';
+export * from './world.ts';
+export * from './brain.ts';
+export * from './duel.ts';
