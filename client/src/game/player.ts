@@ -2,6 +2,7 @@ import { BIRDS, type BirdKind } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { makeBird, type Bird } from '../birds/factory';
 import { scene } from '../engine/scene';
+import { castShadow } from '../engine/shadow';
 import { S } from './state';
 
 type Player = Bird & { mats: THREE.Material[] };
@@ -23,6 +24,7 @@ export function pickBird(kind: BirdKind) {
   // matériaux propres au joueur, pour pouvoir les rendre translucides (Éclipse)
   const clones = new Map<THREE.Material, THREE.Material>();
   player.group.traverse(o => { if (o instanceof THREE.Mesh) { if (!clones.has(o.material)) clones.set(o.material, o.material.clone()); o.material = clones.get(o.material); } });
+  castShadow(player.group);
   player.mats = [...clones.values()];
   document.querySelectorAll<HTMLElement>('#birds button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
 }

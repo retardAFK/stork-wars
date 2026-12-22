@@ -32,6 +32,7 @@
 #start select, #tools button { font: inherit; color: var(--ivory); background: rgb(15 35 80 / .8); border: 1px solid rgb(198 208 230 / .5); border-radius: 3px; padding: 7px 10px; }
 #start select:hover, #tools button:hover { border-color: var(--ivory); }
 #launch label { display: grid; gap: 3px; color: var(--soft); }
+#launch label + label { margin-top: 8px; }
 #go { width: 100%; margin-top: 14px; padding: 9px 20px 12px; border-radius: 3px; background: var(--red); color: #fff; font: 650 36px/1.1 var(--gothic); }
 #go:hover:enabled { background: #dc3d29; }
 #go:disabled { background: #5d6a8c; color: #dfe5f2; cursor: wait; }
@@ -58,7 +59,8 @@
   #start li small { font-size: 12px; }
   #start .detail { padding-bottom: 5px; }
   #start dl { margin-top: 6px; gap: 3px 10px; }
-  #launch label { display: flex; align-items: center; justify-content: space-between; }
+  #launch label { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  #launch label select { width: 62%; }
   #start select, #tools button { padding: 4px 7px; }
   #go { font-size: 25px; margin-top: 7px; padding: 5px 12px 7px; }
   #load { margin-top: 3px; font-size: 12px; min-height: 16px; }
@@ -79,6 +81,7 @@
   #start dl { margin-top: 8px; gap: 4px 12px; }
   #perch { margin: 0; }
   #launch { margin-top: 8px; }
-  #launch label { display: flex; align-items: center; justify-content: space-between; }
+  #launch label { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  #launch label select { width: 62%; }
   #go { font-size: 30px; margin-top: 10px; }
 }

@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE, type PaletteName } from './palette';
 import { glowSprite } from '../effects/glow';
 import { V } from '../engine/math';
-import { envMap } from '../engine/scene';
+import { HOT } from '../engine/post';
+import { envMap, onMood } from '../engine/mood';
 
 type MatName = 'armor' | 'dark' | 'accent' | 'glow';
 type BirdMaterials = Record<MatName, THREE.Material> & { color: number };
@@ -14,7 +15,8 @@ export function materials(name: PaletteName): BirdMaterials {
   if (cached) return cached;
   const [armor, dark, accent, glow] = PALETTE[name];
   const metal = (color: number, rough: number, m = 0.7) => new THREE.MeshStandardMaterial({ color, metalness: m, roughness: rough, envMap, envMapIntensity: 1.15, flatShading: true, side: THREE.DoubleSide, fog: false });
-  const out = { armor: metal(armor, 0.36, 0.55), dark: metal(dark, 0.3, 0.85), accent: metal(accent, 0.25, 0.9), glow: new THREE.MeshBasicMaterial({ color: glow, fog: false }), color: glow };
+  const out = { armor: metal(armor, 0.36, 0.55), dark: metal(dark, 0.3, 0.85), accent: metal(accent, 0.25, 0.9), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(glow).multiplyScalar(HOT), fog: false }), color: glow };
+  onMood(() => { for (const m of [out.armor, out.dark, out.accent]) m.envMap = envMap; });
   matCache.set(name, out); return out;
 }
 function bladeGeo(len: number, wid: number, skew = 0) {
@@ -150,8 +152,10 @@ export function makeBird(kind: BirdKind, paletteName: PaletteName = kind) {
 
   // Flammes des réacteurs
   const jets = [-1, 1].map(s => { const j = glowSprite(M.color, 0.5, 0); j.position.set(s * bx * 0.55, by * 0.25, bz * 1.02); g.add(j); return j; });
-  return { group: g, wings, head, legs, jets, kind, phase: Math.random() * 6 };
+  return { group: g, wings, head, legs, jets, kind, tip: V(K.span2 * 0.98, 0, 0.3 + K.sweep), phase: Math.random() * 6 };
 }
+/** Position du bout d'une aile dans le monde ; les matrices de l'oiseau doivent être à jour */
+export const wingTip = (b: Bird, side: 0 | 1, out: THREE.Vector3) => b.wings[side].outer.localToWorld(out.copy(b.tip));
 export function animateBird(b: Bird, dt: number, flap: number, dive: number, boost: boolean) {
   b.phase += dt * Math.PI * 2 * (flap > 0.5 ? 2.2 : 1.1) * (b.kind === 'cigogne' ? 0.8 : 1);
   const s = Math.sin(b.phase), s2 = Math.sin(b.phase - 0.9), amp = 0.12 + flap * 0.48;

@@ -3,7 +3,9 @@ import { TilesRenderer } from '3d-tiles-renderer/three';
 import { TilesFadePlugin } from '3d-tiles-renderer/three/plugins';
 import { TILESET } from '../config';
 import { ECEF_TO_LOCAL } from './geo';
+import { cityLook } from './mood';
 import { camera, maxAniso, scene } from './scene';
+import { birdShadow } from './shadow';
 import { $ } from '../ui/dom';
 
 export const tiles = new TilesRenderer(TILESET);
@@ -16,21 +18,51 @@ probe.rotation.x = -Math.PI / 2;
 tiles.setCamera(probe);
 tiles.setResolution(probe, 160, 160);
 
-// Textures plus nettes (biais de mipmap) et couleurs plus franches, sans passe de rendu en plus
+// Matière de la ville, sans passe de rendu en plus : textures plus nettes (biais de mipmap), couleurs de l'ambiance,
+// fenêtres allumées à l'heure bleue et ombre de l'oiseau
+const HEAD = `uniform vec3 uTint, uLift; uniform float uSat, uLights;
+  uniform sampler2D uShadow; uniform float uShadowOn; varying vec3 vCity, vShade;
+  float cityHash(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`;
 const GRADE = `#ifdef USE_MAP
   { vec4 t0 = texture2D( map, vMapUv, -0.55 );
     vec3 s = sRGBTransferOETF(t0).rgb;
-    float l = dot(s, vec3(.299,.587,.114)); s = mix(vec3(l), s, 1.16);
-    s = clamp((s-.46)*1.09+.47, 0., 1.) * vec3(1.025,1.0,.965);
-    diffuseColor *= sRGBTransferEOTF(vec4(s, t0.a)); }
+    vec3 raw = s; float l = dot(s, vec3(.299,.587,.114)); s = mix(vec3(l), s, uSat);
+    s = clamp((s-.46)*1.09+.47, 0., 1.) * uTint + uLift;
+    if (uShadowOn > 0. && vShade.z > 0.) {              // plus haut : ombre plus large, plus floue et plus légère
+      vec2 q = (vShade.xy - .5) / (1. + vShade.z / 170.) + .5;
+      if (abs(q.x-.5) < .5 && abs(q.y-.5) < .5) {
+        float a = textureLod(uShadow, q, clamp(vShade.z / 55., 0., 2.6)).a;
+        s *= 1. - a * uShadowOn * mix(.62, .3, min(vShade.z / 350., 1.));
+      }
+    }
+    vec3 lamp = vec3(0.);
+    if (uLights > 0.) {                                 // sur les façades, les vitres sombres s'éclairent
+      vec3 n = normalize(cross(dFdx(vCity), dFdy(vCity)));
+      float wall = 1. - smoothstep(.25, .5, abs(n.y)), far = length(vCity - cameraPosition);
+      vec2 grid = vec2(dot(vCity.xz, normalize(vec2(-n.z, n.x) + 1e-4)) / 2.2, vCity.y / 3.1), pane = abs(fract(grid) - .5);
+      vec3 cell = vec3(floor(grid), floor(dot(vCity.xz, vec2(.031, .047))));
+      float on = step(.62, cityHash(cell)) * smoothstep(.46, .3, l) * smoothstep(.02, -.01, raw.g - max(raw.r, raw.b))
+        * smoothstep(.26, .2, pane.x) * smoothstep(.33, .27, pane.y) * step(2., vCity.y) * smoothstep(26., 20., vCity.y);
+      lamp = mix(vec3(1.,.5,.16), vec3(1.,.74,.42), cityHash(cell + 7.)) * on * .8;
+      // réverbères au pied des murs, projecteurs sur les monuments
+      lamp += raw * raw * vec3(1.,.6,.28) * (.55 * exp(-max(vCity.y, 0.) / 7.) + .5 * smoothstep(24., 45., vCity.y));
+      lamp *= wall * uLights * smoothstep(1700., 300., far);
+    }
+    diffuseColor *= sRGBTransferEOTF(vec4(s, t0.a)); diffuseColor.rgb += lamp; }
   #endif`;
 function enhance(root: THREE.Object3D) {
   root.traverse(o => {
     const m = (o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material; if (!m || !m.map || m.userData.graded) return;
     m.userData.graded = true; m.map.anisotropy = maxAniso; m.map.needsUpdate = true;
     const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
-    m.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', GRADE); };
-    m.customProgramCacheKey = function () { return prevKey.call(this) + '|grade'; };
+    m.onBeforeCompile = function (sh, r) {
+      prev.call(this, sh, r);
+      Object.assign(sh.uniforms, cityLook, birdShadow);
+      sh.vertexShader = 'uniform mat4 uShadowMatrix; varying vec3 vCity, vShade;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n vCity = (modelMatrix * vec4(transformed, 1.)).xyz; vShade = (uShadowMatrix * vec4(vCity, 1.)).xyz;');
+      sh.fragmentShader = HEAD + '\n' + sh.fragmentShader.replace('#include <map_fragment>', GRADE);
+    };
+    m.customProgramCacheKey = function () { return prevKey.call(this) + '|ville'; };
     m.needsUpdate = true;
   });
 }

@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import './ui/menu';
 import './ui/settings';
 import { setWind, tone } from './effects/audio';
-import { fire, smoke } from './effects/particles';
+import { damageSmoke, updateParticles } from './effects/particles';
+import { updateTrails } from './effects/trails';
 import { probe, tiles } from './engine/city';
 import { toGeo, toLocal } from './engine/geo';
 import { pumpHeights, surfaceAt } from './engine/heights';
+import { present } from './engine/post';
 import { camera, floorMesh, renderer, scene, sky } from './engine/scene';
+import { drawShadow } from './engine/shadow';
 import { T, frame, tick } from './engine/time';
-import { baseError } from './engine/view';
+import { baseError, pace } from './engine/view';
 import { fireGuns } from './game/actions';
 import { hurt, nextWave, pause, startBattle, toMenu } from './game/battle';
 import { moveCamera } from './game/camera';
@@ -18,7 +21,7 @@ import { spawnFoe, updateFoe } from './game/foes';
 import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
 import { updateShots } from './game/projectiles';
-import { S, bullets, decoys, foes, missiles } from './game/state';
+import { S, bullets, decoys, foes, missiles, stealth } from './game/state';
 import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
@@ -56,9 +59,10 @@ function simulate(dt: number) {
   }
   if (S.mode === 'play' || S.mode === 'over') {
     for (const f of [...foes]) updateFoe(f, dt);
-    updateShots(dt); fire.update(dt); smoke.update(dt);
+    updateShots(dt); updateParticles(dt);
+    if (S.mode === 'play') { damageSmoke(S.pos, S.vel, 1 - S.hp / S.spec.hp); moveCamera(dt); }
+    updateTrails(dt);
   }
-  if (S.mode === 'play') moveCamera(dt);
 }
 function render() {
   if (S.mode === 'menu') {                                   // accueil
@@ -72,7 +76,8 @@ function render() {
   }
   drawBeacons();
   tiles.update();
-  renderer.render(scene, camera);
+  drawShadow(player.group, S.mode === 'menu' || !player.group.visible ? 0 : stealth() ? 0.3 : 1);
+  present();
   drawOverlay();
   if ((S.mode === 'play') && frame % 3 === 0) { drawRadar(); updateHud(); }
 }
@@ -88,7 +93,7 @@ function step(dt: number) {
   render();
 }
 const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => step(Math.min(clock.getDelta(), 0.05)));
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, 0.05)); });
 
 // Accès depuis la console du navigateur et les essais automatiques
 (window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };

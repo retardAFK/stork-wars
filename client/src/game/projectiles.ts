@@ -1,5 +1,6 @@
 import { dummy } from '../birds/factory';
-import { explode, fire, smoke, sparks } from '../effects/particles';
+import { dust, explode, fire, smoke } from '../effects/particles';
+import { pushTrail } from '../effects/trails';
 import { heightAt } from '../engine/heights';
 import { V, Z, rv, segmentHit, tmpA, tmpB } from '../engine/math';
 import { hurt } from './battle';
@@ -13,7 +14,7 @@ export function updateShots(dt: number) {
     const b = bullets[i]; prev.copy(b.p); b.p.addScaledVector(b.v, dt); b.life -= dt;
     let gone = b.life <= 0;
     const h = heightAt(b.p.x, b.p.z);
-    if (!gone && ((h !== null && b.p.y < h - 1) || b.p.y < -10)) { sparks(b.p, 3, 12); gone = true; }
+    if (!gone && ((h !== null && b.p.y < h - 1) || b.p.y < -10)) { dust(b.p); gone = true; }
     if (!gone && b.mine) for (const f of foes) if (segmentHit(prev, b.p, f.pos, f.radius + 0.8)) { damageFoe(f, b.dmg, b.p); gone = true; break; }
     if (!gone && !b.mine && S.mode === 'play' && segmentHit(prev, b.p, S.pos, S.spec.radius)) { hurt(b.dmg); gone = true; }
     if (gone) bullets.splice(i, 1);
@@ -41,6 +42,7 @@ export function updateShots(dt: number) {
     m.v.copy(dir).multiplyScalar(speed); prev.copy(p); p.addScaledVector(m.v, dt);
     m.mesh.quaternion.setFromUnitVectors(Z, dir);
     smoke.spawn(prev, rv(2), m.mine ? 0xd8d4cc : 0x6a4a46, 1.1, 0.8, { grow: 2.5, a: 0.55 });
+    pushTrail(m.trail, p, 0.9);
     fire.spawn(prev, V(), m.mine ? 0xffb04a : 0xff4020, 1.7, 0.12);
     let boomAt = null;
     const h = heightAt(p.x, p.z);
