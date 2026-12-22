@@ -108,7 +108,7 @@ const release = (e: PointerEvent) => {
 };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 
-$('go').onclick = startBattle; $('again').onclick = startBattle; $('menu').onclick = toMenu; $('quit').onclick = toMenu; $('resume').onclick = () => pause(false);
+$('again').onclick = startBattle; $('menu').onclick = toMenu; $('quit').onclick = toMenu; $('resume').onclick = () => pause(false);
 
 // Manette
 const padPrev: boolean[] = [], wait = new Set<number>();   // wait : boutons déjà tenus au changement d'écran, ignorés jusqu'au relâchement

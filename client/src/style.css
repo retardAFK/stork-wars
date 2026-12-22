@@ -37,20 +37,11 @@ kbd { font: 600 11px ui-monospace, monospace; background: rgba(255,255,255,.14);
 .card { background: var(--bg); backdrop-filter: blur(10px); border-radius: 20px; padding: 22px; width: min(680px, 100%); text-align: center; margin: auto; }
 h1 { font-size: 34px; line-height: 1.1; letter-spacing: .02em; }
 .card p { color: var(--mute); margin-top: 4px; }
-#birds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
-#birds button { text-align: left; padding: 10px; border: 2px solid transparent; }
-#birds button.on { border-color: var(--acc); background: rgba(255,177,61,.16); }
-#birds strong { display: block; font-size: 15px; }
-#birds span { display: block; color: var(--mute); font-size: 12px; margin-top: 3px; line-height: 1.35; }
-#birds em { display: block; font: 11px ui-monospace, monospace; margin-top: 6px; color: var(--acc); font-style: normal; white-space: pre; }
-.opts { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-.keys { text-align: left; margin: 12px 0 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; font-size: 13px; }
 button, select { font: inherit; color: var(--ink); background: rgba(255,255,255,.1); border: 0; border-radius: 9px; padding: 6px 12px; cursor: pointer; }
 button:hover { background: rgba(255,255,255,.2); }
 select option { color: #111; }
 .big { background: var(--acc) !important; color: #1b1206; font-weight: 800; font-size: 18px; padding: 11px 36px; margin-top: 12px; }
 .big:disabled { opacity: .5; cursor: wait; }
-#load { margin-top: 8px; font-size: 13px; color: var(--mute); min-height: 20px; }
 #credits { position: fixed; left: 0; bottom: 0; right: 0; z-index: 6; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;
   font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; padding: 3px 8px; background: linear-gradient(transparent, #0008); }
 #credits img { height: 26px; border-radius: 3px; }
@@ -111,7 +102,7 @@ select option { color: #111; }
   #stick.on { opacity: .9; }
   #stick::before { content: ''; position: absolute; inset: -58px; border-radius: 50%; border: 2px solid #ffffff70; background: #0c121c40; }
   #stick i { position: absolute; inset: -25px; border-radius: 50%; background: #ffffffb0; }
-  #help, .keys { display: none !important; }
+  #help { display: none !important; }
   #radar { left: calc(12px + env(safe-area-inset-left)); top: 10px; right: auto; bottom: auto; width: 112px; height: 112px; }
   #scorebox { right: calc(68px + env(safe-area-inset-right)); padding: 4px 12px; }
   #status { left: calc(132px + env(safe-area-inset-left)); top: 10px; bottom: auto; width: 172px; padding: 5px 10px; pointer-events: none; font-size: 11px; }
@@ -125,6 +116,5 @@ select option { color: #111; }
   .flying #rotate { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 6px; text-align: center; background: #0c121cf2; }
   #rotate b { font-size: 22px; }
 }
-@media (max-width: 620px) { #birds { grid-template-columns: 1fr; } }
-@media (max-height: 520px) { #wavebox { padding: 5px 12px; top: 8px; } .card { padding: 14px; } h1 { font-size: 24px; } .keys { display: none; } #birds span { display: none; } #credits img { height: 18px; } }
+@media (max-height: 520px) { #wavebox { padding: 5px 12px; top: 8px; } .card { padding: 14px; } h1 { font-size: 24px; } #credits img { height: 18px; } }
 @media (max-height: 520px) and (pointer: fine) { #help { display: none !important; } #radar { width: 120px; height: 120px; bottom: 34px; } #status { bottom: 34px; padding: 6px 10px; } }

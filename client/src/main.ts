@@ -2,11 +2,10 @@ import { BIRDS } from '@stork-wars/shared';
 import * as THREE from 'three';
 import './ui/menu';
 import './ui/settings';
-import { animateBird } from './birds/factory';
 import { setWind, tone } from './effects/audio';
 import { fire, smoke } from './effects/particles';
-import { modelsLoaded, probe, tiles } from './engine/city';
-import { D2R, toGeo, toLocal } from './engine/geo';
+import { probe, tiles } from './engine/city';
+import { toGeo, toLocal } from './engine/geo';
 import { pumpHeights, surfaceAt } from './engine/heights';
 import { camera, floorMesh, renderer, scene, sky } from './engine/scene';
 import { T, frame, tick } from './engine/time';
@@ -22,7 +21,7 @@ import { updateShots } from './game/projectiles';
 import { S, bullets, decoys, foes, missiles } from './game/state';
 import { communes, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
-import { $ } from './ui/dom';
+import { hideHome, renderHome } from './ui/home';
 import { updateHud } from './ui/hud';
 import { drawOverlay } from './ui/overlay';
 import { drawRadar } from './ui/radar';
@@ -62,25 +61,9 @@ function simulate(dt: number) {
   if (S.mode === 'play') moveCamera(dt);
 }
 function render() {
-  if (S.mode === 'menu') {                                   // accueil : l'oiseau choisi devant la zone
-    const c = S.arena, a = T * 0.06;
-    camera.position.set(c.x + Math.sin(a) * 430, 235, c.z + Math.cos(a) * 430);
-    camera.fov = 62; camera.updateProjectionMatrix();
-    camera.lookAt(c.x, 45, c.z); camera.updateMatrixWorld();
-    probe.position.set(c.x, 260, c.z);
-    const free = (innerWidth - 680) / 2;                      // place disponible à gauche de la fiche
-    player.group.visible = free > 200;
-    if (free > 200) {
-      const depth = 16, unit = 2 * depth * Math.tan(31 * D2R) / innerHeight;   // mètres par pixel à cette distance
-      player.group.scale.setScalar(Math.min(1.6, free * unit / 5.6));
-      player.group.position.set((free / 2 - innerWidth / 2) * unit, 0, -depth).applyMatrix4(camera.matrixWorld);
-      player.group.rotation.set(0.12, -(-a + 2.35 + Math.sin(T * 0.5) * 0.25), 0.1);
-      animateBird(player, 0.016, 0.45, 0, false);
-    }
-    const ready = modelsLoaded > 0 && (modelsLoaded > 12 || tiles.loadProgress >= 1 || T > 12);
-    $<HTMLButtonElement>('go').disabled = !ready;
-    if (ready) $('load').textContent = tiles.loadProgress < 1 ? `Affinage des détails : ${Math.round(tiles.loadProgress * 100)} %` : 'Prêt au combat';
-  } else probe.position.set(S.pos.x, Math.max(S.pos.y, S.ground) + 130, S.pos.z);
+  if (S.mode === 'menu') {                                   // accueil
+    renderHome();
+  } else { hideHome(); probe.position.set(S.pos.x, Math.max(S.pos.y, S.ground) + 130, S.pos.z); }
   floorMesh.position.x = camera.position.x; floorMesh.position.z = camera.position.z;
   camera.updateMatrixWorld(); probe.updateMatrixWorld();
   if (frame % 30 === 0) {

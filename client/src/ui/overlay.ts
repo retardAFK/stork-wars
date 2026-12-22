@@ -22,8 +22,12 @@ function drawSpots() {
   const flat = (p: THREE.Vector3) => Math.hypot(p.x - S.pos.x, p.z - S.pos.z);
   const near = (l: Spot[], max: number, n: number) => l.map(s => ({ s, d: flat(s.pos) })).filter(o => o.d < max && o.d > 90).sort((a, b) => a.d - b.d).slice(0, n);
   ox.shadowColor = '#000'; ox.shadowBlur = 4;
-  for (const { s, d } of [...near(communes, 7000, 4), ...near(places, 5000, 5)].reverse()) {
+  const taken: [number, number, number][] = [];                // étiquettes déjà posées : x, y, demi-largeur
+  for (const { s, d } of [...near(places, 5000, 5), ...near(communes, 7000, 4)]) {
     const p = project(above.copy(s.pos).setY(s.kind === 'lieu' ? 95 : 130)); if (!p.on) continue;
+    const w = s.nom.length * 3.8 + 6;
+    if (taken.some(([x, y, v]) => Math.abs(x - p.x) < v + w && Math.abs(y - p.y) < 36)) continue;
+    taken.push([p.x, p.y, w]);
     const c = s.found ? '#cfd8e2' : s.kind === 'lieu' ? '#ffcf5c' : '#8ff0d8', r = s.kind === 'lieu' ? 6 : 4;
     ox.globalAlpha = s.found ? 0.6 : 1; ox.fillStyle = c;
     ox.beginPath(); ox.moveTo(p.x, p.y - r); ox.lineTo(p.x + r, p.y); ox.lineTo(p.x, p.y + r); ox.lineTo(p.x - r, p.y); ox.closePath(); ox.fill();

@@ -22,7 +22,7 @@ npm run dev
 | `client/src/birds` | fabrique et animation des oiseaux |
 | `client/src/effects` | particules, sons |
 | `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
-| `client/src/ui` | menu, viseur, radar, compteurs |
+| `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
 | `shared/src` | caractéristiques des oiseaux et ennemis, zones, vagues (servira aussi au serveur) |
 | `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |
@@ -36,6 +36,8 @@ npm run dev
 ```bash
 sudo bash deploy/install.sh COMMIT_DE_LA_BRANCHE_SITE
 ```
+
+Pour les mises à jour automatiques, lancer ensuite une seule fois `sudo bash deploy/auto-update.sh COMMIT_DE_MAIN`. À chaque fusion dans `main`, GitHub Actions construit le site dans la branche `site`, et le serveur récupère la nouvelle version en quelques minutes (journal : `journalctl -u storkwars-update`).
 
 ### Sur un serveur vide, avec Docker
 

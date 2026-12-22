@@ -12,7 +12,8 @@ const KEYS: Record<Action, string[]> = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   turbo: ['Space'], dive: ['ShiftLeft', 'ShiftRight'], slow: ['KeyX'], figure: ['KeyC'],
   guns: ['KeyF', 'Mouse0'], missile: ['KeyR', 'Mouse2'], decoy: ['KeyG'], power: ['KeyE'], target: ['Tab'],
-  view: ['KeyV'], map: ['KeyM'], pause: ['KeyP', 'Escape'], mute: ['KeyN'], help: ['KeyH'],
+  // la lettre M est à la place du point-virgule sur un clavier AZERTY
+  view: ['KeyV'], map: ['Semicolon', 'KeyM'], pause: ['KeyP', 'Escape'], mute: ['KeyN'], help: ['KeyH'],
 };
 /** Numéros de boutons d'une manette standard. Sticks et figures sont fixes. */
 const PAD: Partial<Record<Action, number>> = { turbo: 0, power: 1, decoy: 2, target: 3, view: 4, missile: 5, slow: 6, guns: 7, map: 8, pause: 9 };

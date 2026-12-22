@@ -5,7 +5,10 @@ const screens = new Map<string, Screen>();
 /** Déclare ce que fait « retour » sur un écran, et s'il gère lui-même la manette */
 export const registerScreen = (id: string, s: Screen) => { screens.set(id, s); };
 export const topScreen = () => [...document.querySelectorAll<HTMLElement>('.screen')].filter(s => !s.hidden).at(-1) ?? null;
-export function back() { const s = topScreen(); if (s) screens.get(s.id)?.back?.(); }
+export function back() {
+  const pop = document.querySelector<HTMLElement>('[popover]:popover-open'); if (pop) return pop.hidePopover();
+  const s = topScreen(); if (s) screens.get(s.id)?.back?.();
+}
 
 // Pendant la réattribution d'une commande, le prochain bouton va à l'écran des réglages
 let capture: ((button: number | null) => void) | null = null;

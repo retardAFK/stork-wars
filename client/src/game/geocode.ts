@@ -26,12 +26,12 @@ export async function search(q: string, signal: AbortSignal): Promise<{ hits: Hi
   const found = await Promise.allSettled([ask('poi', q, signal), ask('address', q, signal)]);
   signal.throwIfAborted();
   const [poi, address] = found.map(f => f.status === 'fulfilled' ? f.value : []);
-  const hits: Hit[] = localHits(q), seen = new Set(hits.map(h => plain(h.nom)));
+  const hits: Hit[] = localHits(q), own = new Set(hits.map(h => plain(h.nom))), seen = new Set<string>();
   // alterne lieux et adresses pour que les deux restent visibles
   for (let i = 0; i < Math.max(poi.length, address.length); i++) for (const h of [poi[i], address[i]]) {
     if (!h) continue;
-    const k = plain(h.nom), id = h.detail === 'Commune' ? k : k + plain(h.detail);
-    if (seen.has(id)) continue; seen.add(id); hits.push(h);
+    const id = plain(h.nom + ' ' + h.detail);
+    if (own.has(plain(h.nom)) || seen.has(id)) continue; seen.add(id); hits.push(h);
   }
   return { hits: hits.slice(0, 8), partial: found.some(f => f.status === 'rejected') };
 }
