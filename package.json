@@ -1,0 +1,13 @@
+{
+  "name": "stork-wars",
+  "private": true,
+  "type": "module",
+  "workspaces": ["client", "shared"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "preview": "npm run preview -w client",
+    "typecheck": "tsc --noEmit -p client"
+  }
+}
