@@ -12,6 +12,8 @@ npm install
 npm run dev
 ```
 
+`npm test` vérifie les règles partagées (turbo, figures, communes).
+
 `npm run build` vérifie les types puis génère le site dans `client/dist`.
 
 ## Organisation
@@ -24,7 +26,8 @@ npm run dev
 | `client/src/game` | état de la partie, vol, tirs, ennemis, commandes |
 | `client/src/ui` | accueil, viseur, radar, compteurs ; les modes de jeu proposés sont dans `modes.ts` |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
-| `shared/src` | caractéristiques des oiseaux et ennemis, zones, vagues (servira aussi au serveur) |
+| `shared/src` | oiseaux et ennemis, turbo et figures, zones, vagues, communes et lieux (servira aussi au serveur) |
+| `tools` | `communes.mjs` régénère les contours des communes depuis l'API Géo |
 | `prototype` | le jeu d'origine en un seul fichier, gardé comme référence |
 
 ## Mettre en ligne

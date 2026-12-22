@@ -15,9 +15,9 @@ export function toggleMute() { muted = !muted; if (master) master.gain.value = m
 /** Bruit du vent selon la vitesse */
 export function setWind(speed: number) { if (ac) { windGain!.gain.value = Math.min(0.22, speed / 300); windFilter.frequency.value = 200 + speed * 12; } }
 export function stopWind() { if (windGain) windGain.gain.value = 0; }
-export function burst(freq: number, dur: number, vol: number, type: BiquadFilterType = 'bandpass', freqEnd?: number) {
+export function burst(freq: number, dur: number, vol: number, type: BiquadFilterType = 'bandpass', freqEnd?: number, at = 0) {
   if (!ac || muted || vol < 0.005) return;
-  const t = ac.currentTime, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  const t = ac.currentTime + at, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = noise; f.type = type; f.frequency.setValueAtTime(freq, t); if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(master!); src.start(t, Math.random()); src.stop(t + dur);

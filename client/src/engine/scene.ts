@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { phone } from './device';
 import { $ } from '../ui/dom';
 
 export const canvas = $<HTMLCanvasElement>('c');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
 export const maxAniso = renderer.capabilities.getMaxAnisotropy();
 export const scene = new THREE.Scene();
 const HAZE = new THREE.Color(0xccdbeb);

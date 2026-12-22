@@ -1,6 +1,7 @@
 import { BIRDS } from '@stork-wars/shared';
 import * as THREE from 'three';
 import './ui/menu';
+import './ui/settings';
 import { setWind, tone } from './effects/audio';
 import { fire, smoke } from './effects/particles';
 import { probe, tiles } from './engine/city';
@@ -14,10 +15,11 @@ import { hurt, nextWave, pause, startBattle, toMenu } from './game/battle';
 import { moveCamera } from './game/camera';
 import { fly } from './game/flight';
 import { spawnFoe, updateFoe } from './game/foes';
-import { input, keys, press } from './game/input';
+import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
 import { updateShots } from './game/projectiles';
 import { S, bullets, decoys, foes, missiles } from './game/state';
+import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
 import { updateHud } from './ui/hud';
@@ -27,6 +29,18 @@ import { toast } from './ui/toast';
 
 (window as any).__booted = true;
 
+/** Tirs et vagues, absents en Balade */
+function fight(dt: number, inp: Input) {
+  if (inp.fire && S.gunT <= 0) { fireGuns(); S.gunT = 1 / S.spec.gunRate; }
+  if (!foes.length) {
+    if (S.next === null) {                                 // vague terminée
+      S.next = 6; S.score += 250 * S.wave; S.hp = Math.min(S.spec.hp, S.hp + S.spec.hp * 0.25); S.missiles = S.spec.missiles; S.decoys = 3;
+      toast(`Vague ${S.wave} repoussée · +${250 * S.wave} · réparations`, 2600); [660, 880, 1320].forEach((f, i) => tone(f, 0.4, 0.1, 'sine', i * 0.1));
+    }
+    S.next -= dt;
+    if (S.next <= 0) { S.next = null; nextWave(); }
+  }
+}
 function simulate(dt: number) {
   const inp = input();
   if (S.mode === 'play') {
@@ -37,15 +51,7 @@ function simulate(dt: number) {
     if (S.decoys < 3) { S.decT += dt; if (S.decT > 11) { S.decT = 0; S.decoys++; } }
     fly(dt, inp);
     updateTarget(dt);
-    if (inp.fire && S.gunT <= 0) { fireGuns(); S.gunT = 1 / spec.gunRate; }
-    if (!foes.length) {
-      if (S.next === null) {                                 // vague terminée
-        S.next = 6; S.score += 250 * S.wave; S.hp = Math.min(spec.hp, S.hp + spec.hp * 0.25); S.missiles = spec.missiles; S.decoys = 3;
-        toast(`Vague ${S.wave} repoussée · +${250 * S.wave} · réparations`, 2600); [660, 880, 1320].forEach((f, i) => tone(f, 0.4, 0.1, 'sine', i * 0.1));
-      }
-      S.next -= dt;
-      if (S.next <= 0) { S.next = null; nextWave(); }
-    }
+    if (S.game === 'balade') updateStroll(); else fight(dt, inp);
     setWind(S.speed);
   }
   if (S.mode === 'play' || S.mode === 'over') {
@@ -64,20 +70,25 @@ function render() {
     if (tiles.lruCache.isFull()) tiles.errorTarget = Math.min(tiles.errorTarget * 1.2, 48);
     else if (tiles.errorTarget > baseError && tiles.lruCache.cachedBytes < tiles.lruCache.maxBytesSize * 0.8) tiles.errorTarget = Math.max(baseError, tiles.errorTarget / 1.08);
   }
+  drawBeacons();
   tiles.update();
   renderer.render(scene, camera);
   drawOverlay();
   if ((S.mode === 'play') && frame % 3 === 0) { drawRadar(); updateHud(); }
 }
-function step(dt: number) {
+/** Un pas de jeu sans affichage, pour les essais automatiques */
+function sim(dt: number) {
   if (S.mode !== 'pause') tick(dt);
-  sky.material.uniforms.time.value = T;
   simulate(dt);
   pumpHeights();
+}
+function step(dt: number) {
+  sim(dt);
+  sky.material.uniforms.time.value = T;
   render();
 }
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => step(Math.min(clock.getDelta(), 0.05)));
 
 // Accès depuis la console du navigateur et les essais automatiques
-(window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, startBattle, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };
+(window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };

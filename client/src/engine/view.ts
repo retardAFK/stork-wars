@@ -1,10 +1,13 @@
 import { tiles } from './city';
+import { phone } from './device';
 import { camera, fog, renderer } from './scene';
 import { $ } from '../ui/dom';
 
 // [erreur écran visée, densité de pixels, distance de brume, mémoire cache en Mo]
-type Quality = 'low' | 'mid' | 'high';
-const QUALITY: Record<Quality, [number, number, number, number]> = { low: [19, 1, 9000, 700], mid: [11, 1.25, 12000, 1200], high: [7, 1.5, 15000, 1700] };
+type Quality = 'phone' | 'low' | 'mid' | 'high';
+const QUALITY: Record<Quality, [number, number, number, number]> = {
+  phone: [22, 1, 7000, 300], low: [19, 1, 9000, 700], mid: [11, 1.25, 12000, 1200], high: [7, 1.5, 15000, 1700],
+};
 export let baseError = 11;
 tiles.loadSiblings = false;
 function setQuality(name: Quality) {
@@ -24,6 +27,10 @@ function resize() {
   const d = Math.min(devicePixelRatio, 2); ov.width = innerWidth * d; ov.height = innerHeight * d; ox.setTransform(d, 0, 0, d, 0, 0);
 }
 addEventListener('resize', resize);
-setQuality('mid');
 const quality = $<HTMLSelectElement>('quality');
+if (phone) {                                                 // peu de mémoire : moins de tuiles gardées, et moins à la fois
+  if (!quality.querySelector('[value=phone]')) quality.prepend(new Option('Téléphone', 'phone'));
+  quality.value = 'phone'; tiles.downloadQueue.maxJobsPerOrigin = 4; tiles.parseQueue.maxJobs = 2;
+}
+setQuality(quality.value as Quality);
 quality.onchange = () => setQuality(quality.value as Quality);
