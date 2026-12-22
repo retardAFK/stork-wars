@@ -1,4 +1,4 @@
-import { ARENA_R, BIRDS, FOES, type BirdKind, type FoeType } from '@stork-wars/shared';
+import { ARENA_R, BIRDS, FOES, TURBO, type BirdKind, type FoeType } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { animateBird, makeBird, type Bird } from '../birds/factory';
 import { type PaletteName } from '../birds/palette';
@@ -8,6 +8,8 @@ import { explode, fire, sparks } from '../effects/particles';
 import { heightAt } from '../engine/heights';
 import { V, angleDiff, clamp, damp, fwd, rv, tmpA, tmpB, tmpC } from '../engine/math';
 import { scene } from '../engine/scene';
+import { device, hint } from './bindings';
+import { rumble } from './pad';
 import { launch, shoot } from './shots';
 import { S, foes, stealth, type Foe } from './state';
 import { toast } from '../ui/toast';
@@ -42,7 +44,8 @@ function killFoe(f: Foe) {
   for (let i = 0; i < 14; i++) fire.spawn(f.pos, rv(45), 0xc8d0dc, 1.3, 1 + Math.random(), { drag: 0.8, g: 14, a: 0.9 });
   disposeBird(f.bird);
   foes.splice(foes.indexOf(f), 1);
-  S.score += f.def.pts;
+  rumble(0.5, 160);
+  S.score += f.def.pts; S.turbo.charge = Math.min(TURBO.max, S.turbo.charge + TURBO.kill);
   if (S.target === f) { S.target = null; S.lock = 0; }
   toast(`${f.name} abattu  +${f.def.pts}`, 1200);
 }
@@ -93,7 +96,7 @@ export function updateFoe(f: Foe, dt: number) {
     if (f.cd <= 0 && f.burst <= 0 && ang < 0.4) { f.burst = def.burst; f.cd = def.cd + Math.random(); }
     if (def.missile && f.mcd <= 0 && ang < 0.45 && dist > 110) {
       f.mcd = def.missile + Math.random() * 3; launch(f.pos, aim, 'player', false, 18 + S.wave);
-      toast('Missile ennemi ! Leurres : G', 1300); tone(880, 0.12, 0.12); tone(880, 0.12, 0.12, 'square', 0.18);
+      toast(device === 'touch' ? 'Missile ennemi !' : `Missile ennemi ! Leurres : ${hint('decoy')}`, 1300); tone(880, 0.12, 0.12); tone(880, 0.12, 0.12, 'square', 0.18);
     }
   }
   if (f.burst > 0 && f.shotT <= 0 && !hidden) {

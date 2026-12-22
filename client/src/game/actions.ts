@@ -2,6 +2,8 @@ import { burst, tone } from '../effects/audio';
 import { fire } from '../effects/particles';
 import { V, fwd, rv, tmpB, tmpC } from '../engine/math';
 import { launch, shoot } from './shots';
+import { rumble } from './pad';
+import { aimCone } from './targeting';
 import { S, decoys, missiles, type Decoy } from './state';
 import { toast } from '../ui/toast';
 
@@ -10,7 +12,7 @@ export function fireGuns() {
   let dir = f;
   if (t) {
     const d = t.pos.distanceTo(S.pos), aim = tmpC.copy(t.pos).addScaledVector(t.vel, d / 320).sub(S.pos).normalize();
-    if (f.angleTo(aim) < 0.19) dir = aim.clone();
+    if (f.angleTo(aim) < aimCone()) dir = aim.clone();
   }
   S.side = -S.side;
   const right = tmpB.set(Math.cos(S.yaw), 0, Math.sin(S.yaw));
@@ -30,7 +32,7 @@ export function fireMissile() {
     const s = n === 1 ? 0 : i ? 1 : -1;
     launch(S.pos.clone().addScaledVector(right, s * 2), fwd(S.yaw, S.pitch).addScaledVector(right, s * 0.18).normalize(), t, true, 42);
   }
-  S.missiles -= n;
+  S.missiles -= n; rumble(0.35, 90);
 }
 export function dropDecoys() {
   if (S.mode !== 'play' || S.decoys <= 0) return;
@@ -46,6 +48,7 @@ export function special() {
   if (S.mode !== 'play' || S.spCd > 0) return;
   const spec = S.spec;
   if (S.kind === 'faucon') {
+    if (S.move) return;
     const t = S.target;
     if (!t || t.pos.distanceTo(S.pos) > 320) return toast('Serres : vise une cible à moins de 320 m', 1400);
     S.dash = { target: t, t: 0 }; tone(500, 0.5, 0.15, 'sawtooth', 0, 1600);

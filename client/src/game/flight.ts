@@ -1,4 +1,4 @@
-import { ARENA_R } from '@stork-wars/shared';
+import { ARENA_R, TURBO, stepCharges, stepTurbo } from '@stork-wars/shared';
 import * as THREE from 'three';
 import { animateBird, materials } from '../birds/factory';
 import { clang } from '../effects/audio';
@@ -8,6 +8,7 @@ import { V, angleDiff, clamp, damp, fwd, rv, tmpA } from '../engine/math';
 import { T, frame } from '../engine/time';
 import { damageFoe } from './foes';
 import { type Input } from './input';
+import { flyMove } from './moves';
 import { getShield, player } from './player';
 import { S, stealth } from './state';
 import { $ } from '../ui/dom';
@@ -15,22 +16,24 @@ import { $ } from '../ui/dom';
 let ahead: number | null = null;
 export function fly(dt: number, inp: Input) {
   const spec = S.spec;
-  S.boost = inp.boost;
+  const fast = spec.cruise * TURBO.mult, low = S.pos.y < S.ground + 9;
+  stepCharges(S.charges, dt); S.safe = Math.max(0, S.safe - dt);
+  S.boost = stepTurbo(S.turbo, inp.boost && !S.dash, dt);
   if (S.dash) {
     const t = S.dash.target; S.dash.t += dt;
     const d = tmpA.copy(t.pos).addScaledVector(t.vel, 0.12).sub(S.pos), l = d.length();
     S.yaw = Math.atan2(d.x, -d.z); S.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); S.speed = 135;
     if (l < t.radius + 6) {
-      sparks(t.pos, 50, 70); clang(); clang(); S.shake = 0.6; S.dash = null; S.spOn = 0; S.speed = spec.boost; S.pitch = 0.35;
+      sparks(t.pos, 50, 70); clang(); clang(); S.shake = 0.6; S.dash = null; S.spOn = 0; S.speed = fast; S.pitch = 0.35;
       damageFoe(t, 95, t.pos);
     } else if (t.dead || S.dash.t > 2.8) { S.dash = null; S.spOn = 0; }
-  } else {
+  } else if (!flyMove(dt)) {
     S.yaw += inp.turn * spec.turn * (inp.slow ? 1.35 : 1) * dt;
     S.pitch = damp(S.pitch, inp.dive ? -0.75 : inp.climb * 0.7, 3.5, dt);
-    let target = inp.dive ? spec.boost + 10 : inp.boost ? spec.boost : inp.slow ? 14 : spec.cruise;
-    S.speed = damp(S.speed, Math.max(9, target - Math.sin(S.pitch) * 12), inp.dive || inp.boost ? 1.4 : 1.1, dt);
+    let target = S.boost ? fast : inp.dive && !low ? fast + 10 : inp.slow ? 14 : spec.cruise;
+    S.speed = damp(S.speed, Math.max(9, target - Math.sin(S.pitch) * 12), S.boost ? 2.2 : inp.dive ? 1.4 : 1.1, dt);
   }
-  S.roll = damp(S.roll, -inp.turn * 0.75, 4, dt);
+  if (!S.move) S.roll = damp(S.roll, -inp.turn * 0.75, 4, dt);
   fwd(S.yaw, S.pitch, S.vel).multiplyScalar(S.speed);
   S.pos.addScaledVector(S.vel, dt);
 
@@ -45,13 +48,13 @@ export function fly(dt: number, inp: Input) {
   S.pos.y = Math.min(S.pos.y, 650);
 
   const off = Math.hypot(S.pos.x - S.arena.x, S.pos.z - S.arena.z), outside = off > ARENA_R;
-  if (outside && !S.dash) S.yaw += clamp(angleDiff(Math.atan2(S.arena.x - S.pos.x, -(S.arena.z - S.pos.z)), S.yaw), -1, 1) * clamp((off - ARENA_R) / 150, 0.3, 1.6) * dt;
+  if (outside && !S.dash && !S.move) S.yaw += clamp(angleDiff(Math.atan2(S.arena.x - S.pos.x, -(S.arena.z - S.pos.z)), S.yaw), -1, 1) * clamp((off - ARENA_R) / 150, 0.3, 1.6) * dt;
   $('warn').hidden = !outside;
   if (outside) $('warn').textContent = 'Tu quittes la zone de combat';
 
   const g = player.group;
   g.visible = true; g.position.copy(S.pos); g.rotation.set(S.pitch, -S.yaw, S.roll);
-  animateBird(player, dt, inp.boost || inp.climb > 0.3 ? 1 : 0.45 + 0.3 * Math.max(0, Math.sin(T * 0.7)), S.dash ? 1 : inp.dive ? 0.9 : 0, inp.boost || !!S.dash);
+  animateBird(player, dt, S.boost || inp.climb > 0.3 ? 1 : 0.45 + 0.3 * Math.max(0, Math.sin(T * 0.7)), S.dash ? 1 : S.move ? 0.7 : inp.dive ? 0.9 : 0, S.boost || !!S.dash);
   if (S.boost || S.dash) {
     const right = V(Math.cos(S.yaw), 0, Math.sin(S.yaw));
     for (const s of [-1, 1]) fire.spawn(S.pos.clone().addScaledVector(right, s * 0.3).addScaledVector(S.vel, -1.5 / Math.max(1, S.speed)), rv(2), materials(S.kind).color, 0.7, 0.22, { a: 0.7 });

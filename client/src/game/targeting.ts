@@ -1,14 +1,16 @@
 import { tone } from '../effects/audio';
+import { device } from './bindings';
 import { fwd, tmpA, tmpB } from '../engine/math';
 import { S, foes, type Foe } from './state';
 
 export function cycleTarget() {
   const list = foes.filter(f => f.pos.distanceTo(S.pos) < 900).sort((a, b) => angleTo(a) - angleTo(b));
   if (!list.length) return;
-  S.target = list[(list.indexOf(S.target!) + 1) % list.length]; S.lock = 0;
+  S.target = list[(list.indexOf(S.target!) + 1) % list.length]; S.lock = 0.3;   // en dessous, la visée reprendrait la cible la plus proche
 }
 const angleTo = (f: Foe) => fwd(S.yaw, S.pitch, tmpA).angleTo(tmpB.copy(f.pos).sub(S.pos));
 export function updateTarget(dt: number) {
+  if (S.move && S.target && !S.target.dead) return;            // le verrouillage tient pendant une figure
   let t = S.target;
   if (t && (t.dead || t.pos.distanceTo(S.pos) > 900 || angleTo(t) > 0.85)) t = null;
   if (!t || S.lock < 0.3) {
@@ -21,3 +23,7 @@ export function updateTarget(dt: number) {
   S.lock = t && angleTo(t) < 0.45 ? Math.min(1, S.lock + dt / 0.7) : Math.max(0, S.lock - dt * 2);
   if (before < 1 && S.lock >= 1) tone(1500, 0.1, 0.08);
 }
+/** Demi-angle où les plumes se corrigent vers la cible : plus large sans souris */
+export const aimCone = () => ({ keys: 0.19, pad: 0.24, touch: 0.34 })[device];
+/** La cible est à portée et dans le viseur : le tir automatique peut partir */
+export const aimed = () => !!S.target && !S.move && S.target.pos.distanceTo(S.pos) < 480 && angleTo(S.target) < aimCone() * 0.9;

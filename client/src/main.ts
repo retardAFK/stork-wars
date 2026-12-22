@@ -1,6 +1,7 @@
 import { BIRDS } from '@stork-wars/shared';
 import * as THREE from 'three';
 import './ui/menu';
+import './ui/settings';
 import { animateBird } from './birds/factory';
 import { setWind, tone } from './effects/audio';
 import { fire, smoke } from './effects/particles';
@@ -86,15 +87,19 @@ function render() {
   drawOverlay();
   if ((S.mode === 'play') && frame % 3 === 0) { drawRadar(); updateHud(); }
 }
-function step(dt: number) {
+/** Un pas de jeu sans affichage, pour les essais automatiques */
+function sim(dt: number) {
   if (S.mode !== 'pause') tick(dt);
-  sky.material.uniforms.time.value = T;
   simulate(dt);
   pumpHeights();
+}
+function step(dt: number) {
+  sim(dt);
+  sky.material.uniforms.time.value = T;
   render();
 }
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => step(Math.min(clock.getDelta(), 0.05)));
 
 // Accès depuis la console du navigateur et les essais automatiques
-(window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, startBattle, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };
+(window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, sim, startBattle, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };

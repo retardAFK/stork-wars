@@ -2,7 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c121c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stork Wars">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -16,28 +22,22 @@
   <div class="panel" id="status">
     <div id="bname"></div><div id="alt"></div>
     <div class="bar" id="hpbar"><i></i></div>
-    <div class="row"><small>Missiles <kbd>R</kbd></small><div class="pips" id="mis"></div></div>
-    <div class="row"><small>Leurres <kbd>G</kbd></small><div class="pips" id="decs"></div></div>
-    <div class="row"><small><span id="spname"></span> <kbd>E</kbd></small><div class="bar" id="spbar"><i></i></div></div>
+    <div class="row"><small>Turbo <kbd data-hint="turbo"></kbd></small><div class="bar" id="turbobar"><i></i></div></div>
+    <div class="row"><small>Figures</small><div class="pips" id="moves"></div></div>
+    <div class="row"><small>Missiles <kbd data-hint="missile"></kbd></small><div class="pips" id="mis"></div></div>
+    <div class="row"><small>Leurres <kbd data-hint="decoy"></kbd></small><div class="pips" id="decs"></div></div>
+    <div class="row"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
   </div>
   <canvas id="radar" width="220" height="220"></canvas>
-  <div class="panel" id="help">
-    <div><span>Tourner</span><span><kbd>Q</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span></div>
-    <div><span>Monter / descendre</span><span><kbd>Z</kbd> <kbd>S</kbd> / <kbd>↑</kbd> <kbd>↓</kbd></span></div>
-    <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
-    <div><span>Piqué / freiner</span><span><kbd>Maj</kbd> / <kbd>X</kbd></span></div>
-    <div><span>Plumes d'acier</span><span><kbd>F</kbd> ou clic</span></div>
-    <div><span>Plume-missile</span><span><kbd>R</kbd> ou clic droit</span></div>
-    <div><span>Leurres</span><span><kbd>G</kbd></span></div>
-    <div><span>Pouvoir</span><span><kbd>E</kbd></span></div>
-    <div><span>Changer de cible</span><span><kbd>Tab</kbd></span></div>
-    <div><span>Vue / pause</span><span><kbd>V</kbd> / <kbd>P</kbd></span></div>
-    <div><span>Son / cette aide</span><span><kbd>N</kbd> / <kbd>H</kbd></span></div>
-  </div>
+  <div class="panel" id="help"></div>
   <div id="warn" hidden></div>
+  <div id="stick"><i></i></div>
   <div id="touch">
-    <button data-tap="KeyG">Leurre</button><button data-tap="KeyE">Pouvoir</button><button data-tap="KeyR">Missile</button>
-    <button data-hold="ShiftLeft">Piqué</button><button data-hold="Space">Vite</button><button data-hold="KeyF">Tir</button>
+    <button class="t-guns" data-act="guns" data-hold>Tir</button><button class="t-turbo" data-act="turbo" data-hold>Turbo</button>
+    <button class="t-missile" data-act="missile">Missile</button><button class="t-power" data-act="power">Pouvoir</button>
+    <button class="t-decoy" data-act="decoy">Leurre</button><button class="t-target" data-act="target">Cible</button>
+    <button class="t-slow" data-act="slow" data-hold>Frein / piqué</button>
+    <button class="t-pause" data-act="pause" aria-label="Pause">II</button><button class="t-map" data-act="map">Carte</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -56,12 +56,13 @@
     <div class="keys">
       <div><span>Diriger</span><span><kbd>Z Q S D</kbd> / <kbd>flèches</kbd></span></div>
       <div><span>Plumes d'acier</span><span><kbd>F</kbd> / clic</span></div>
-      <div><span>Accélérer</span><span><kbd>Espace</kbd></span></div>
+      <div><span>Turbo</span><span><kbd>Espace</kbd></span></div>
       <div><span>Plume-missile</span><span><kbd>R</kbd> / clic droit</span></div>
-      <div><span>Piqué</span><span><kbd>Maj</kbd></span></div>
+      <div><span>Tonneau, looping</span><span>direction ×2</span></div>
       <div><span>Leurres / pouvoir</span><span><kbd>G</kbd> / <kbd>E</kbd></span></div>
     </div>
     <button class="big" id="go" disabled>Combattre</button>
+    <button id="settings-open">Réglages</button>
     <div id="load">Chargement de la ville…</div>
   </div>
 </div>
@@ -70,6 +71,7 @@
   <div class="card" style="width:min(360px,100%)">
     <h1>Pause</h1>
     <button class="big" id="resume">Reprendre</button><br>
+    <button data-open="settings" style="margin-top:10px">Réglages</button><br>
     <button id="quit" style="margin-top:10px">Changer d'oiseau ou de zone</button>
   </div>
 </div>
@@ -82,6 +84,23 @@
     <button id="menu" style="margin-top:10px">Changer d'oiseau ou de zone</button>
   </div>
 </div>
+
+<div class="screen" id="settings" hidden>
+  <div class="card">
+    <h1>Réglages</h1>
+    <div class="checks">
+      <label><input type="checkbox" id="set-double"> Figures par double appui sur une direction</label>
+      <label><input type="checkbox" id="set-auto"> Tir automatique quand la cible est dans le viseur</label>
+      <label><input type="checkbox" id="set-vibrate"> Vibrations</label>
+    </div>
+    <div id="bindhead"><span></span><span>Clavier</span><span>Manette</span></div>
+    <div id="binds"></div>
+    <button class="big" id="settings-close">Terminé</button><br>
+    <button id="settings-reset" style="margin-top:10px">Commandes d'origine</button>
+  </div>
+</div>
+
+<div id="rotate"><b>Tourne ton téléphone</b><span>Stork Wars se joue en paysage.</span></div>
 
 <div id="credits">
   <img src="https://odacit.3d.strasbourg.eu/src/img/logo/logo-strasbourg50p.jpg" alt="Eurométropole de Strasbourg" onerror="this.remove()">

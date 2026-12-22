@@ -4,6 +4,7 @@ import { V, clamp, fwd, tmpA, tmpC } from '../engine/math';
 import { camera } from '../engine/scene';
 import { T } from '../engine/time';
 import { ox } from '../engine/view';
+import { cam } from '../game/camera';
 import { S, foes, missiles } from '../game/state';
 
 const pv = V();
@@ -14,13 +15,27 @@ function project(p: THREE.Vector3) {
   return { x: (pv.x + 1) / 2 * innerWidth, y: (1 - pv.y) / 2 * innerHeight, behind, vx, vy, on: !behind && Math.abs(pv.x) < 0.96 && Math.abs(pv.y) < 0.92 };
 }
 function line(pts: [number, number][]) { ox.beginPath(); pts.forEach(([x, y], i) => i ? ox.lineTo(x, y) : ox.moveTo(x, y)); ox.stroke(); }
+/** Traits de vitesse du turbo, du bord vers le centre */
+function speedLines(W: number, H: number) {
+  if (cam.turbo < 0.05) return;
+  const R = Math.hypot(W, H) / 2;
+  ox.strokeStyle = '#fff'; ox.shadowBlur = 0; ox.lineWidth = 2.2;
+  for (let i = 0; i < 64; i++) {
+    const seed = Math.sin(i * 78.233) * 43758.5453, u = seed - Math.floor(seed), a = i / 64 * Math.PI * 2 + u;
+    const k = (T * (1.6 + u) + u * 7) % 1, r0 = R * (0.5 + k * 0.4), r1 = r0 + R * (0.08 + k * 0.2);
+    ox.globalAlpha = cam.turbo * Math.sqrt(k) * 0.7;
+    line([[W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0], [W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1]]);
+  }
+  ox.globalAlpha = 1;
+}
 export function drawOverlay() {
   const W = innerWidth, H = innerHeight;
   ox.clearRect(0, 0, W, H);
   if (S.mode !== 'play' && S.mode !== 'pause') return;
-  // réticule
+  speedLines(W, H);
+  // réticule, masqué pendant les figures où le nez quitte l'horizon
   const r = project(tmpC.copy(S.pos).addScaledVector(fwd(S.yaw, S.pitch, tmpA), 220));
-  if (!r.behind) {
+  if (!r.behind && !(S.move && !S.move.side)) {
     ox.strokeStyle = 'rgba(255,255,255,.95)'; ox.lineWidth = 2; ox.shadowColor = '#000'; ox.shadowBlur = 3;
     ox.beginPath(); ox.arc(r.x, r.y, 13, 0, 7); ox.stroke();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line([[r.x + dx * 17, r.y + dy * 17], [r.x + dx * 26, r.y + dy * 26]]);
