@@ -2,9 +2,9 @@ import '@fontsource/saira-stencil-one/latin-400.css';
 import '@fontsource/sofia-sans-condensed/latin-600.css';
 import '@fontsource/sofia-sans-condensed/latin-800.css';
 import './home.css';
-import { ARENES, BIRDS, type BirdKind, type BirdSpec } from '@stork-wars/shared';
+import { ARENES, BIRDS, SKILLS, type BirdKind, type BirdSpec, type Level } from '@stork-wars/shared';
 import { toLocal } from '../engine/geo';
-import { hcache } from '../engine/heights';
+import { hcache, loadGrid } from '../engine/heights';
 import { pickBird } from '../game/player';
 import { S } from '../game/state';
 import { $ } from './dom';
@@ -12,7 +12,7 @@ import { MODES, type Mode } from './modes';
 
 // Zone de combat
 ARENES.forEach(([n], i) => $('arena').append(new Option(n, String(i))));
-function setArena(i: number) { const [, lat, lon] = ARENES[i]; S.arena.copy(toLocal(lat, lon, 0)); }
+function setArena(i: number) { const [, lat, lon] = ARENES[i]; S.arena.copy(toLocal(lat, lon, 0)); void loadGrid(i, S.arena.x, S.arena.z); }
 setArena(0);
 const arena = $<HTMLSelectElement>('arena');
 arena.onchange = () => { setArena(+arena.value); hcache.clear(); };
@@ -29,6 +29,20 @@ const mark = (buttons: Iterable<HTMLButtonElement>, chosen?: HTMLButtonElement) 
   for (const b of buttons) { b.classList.toggle('on', b === chosen); b.setAttribute('aria-pressed', String(b === chosen)); }
 };
 
+// Niveau des bots, gardé d'une visite à l'autre
+const LEVEL = 'stork-wars-niveau', LEVELS = Object.keys(SKILLS) as Level[];
+try { S.level = LEVELS.find(l => l === localStorage.getItem(LEVEL)) ?? S.level; } catch {}
+function levelPicker() {
+  const box = document.createElement('div'); box.className = 'levels'; box.role = 'group'; box.ariaLabel = 'Niveau des ennemis';
+  const show = () => { for (const b of box.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.level === S.level)); };
+  for (const l of LEVELS) {
+    const b = document.createElement('button'); b.dataset.level = l; b.append(Object.assign(document.createElement('span'), { textContent: SKILLS[l].nom }));
+    b.onclick = () => { S.level = l; show(); try { localStorage.setItem(LEVEL, l); } catch {} };
+    box.append(b);
+  }
+  show(); return box;
+}
+
 // Modes de jeu
 const go = $<HTMLButtonElement>('go'), modeButtons = new Map<Mode, HTMLButtonElement>();
 function pickMode(mode: Mode) {
@@ -38,6 +52,7 @@ function pickMode(mode: Mode) {
 for (const mode of MODES) {
   const button = choice('modes', mode.nom, `<p>${mode.desc}</p>`, () => pickMode(mode));
   if (!mode.start) { button.disabled = true; button.title = mode.desc; button.firstElementChild!.insertAdjacentHTML('beforeend', ' <small>Bientôt</small>'); }
+  if (mode.bots) button.nextElementSibling!.append(levelPicker());
   modeButtons.set(mode, button);
 }
 pickMode(MODES.find(m => m.start)!);

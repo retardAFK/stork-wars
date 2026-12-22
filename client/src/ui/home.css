@@ -26,6 +26,11 @@
 #modes small { font-size: 15px; font-weight: 600; margin-left: 5px; }
 #modes .detail { width: 226px; margin-top: 4px; padding: 6px 12px 8px; background: var(--paper); border: 3px solid var(--ink); font-size: 18px; line-height: 1.2; }
 
+/* Niveau des ennemis, dans la fiche du mode */
+#modes .levels { display: flex; gap: 4px; margin: 6px 0 2px; }
+#modes .levels button { flex: 1 1 auto; padding: 4px 6px 5px; font-size: 16px; --line: 2px; --cut: 6px; }
+#modes .levels [aria-pressed=true] { --fill: var(--red); color: #fff; }
+
 #perch { grid-area: perch; touch-action: pan-y; cursor: grab; margin: -10px 0 -30px; }
 #perch:active { cursor: grabbing; }
 
@@ -75,6 +80,7 @@ body:not(.flying) #credits img { height: 20px; }
   #modes li { padding: 1px 0 1px 28px; } #modes li::before { left: 2px; top: 6px; width: 16px; height: 16px; border-width: 3px; } #modes li:has(.on)::before { left: -1px; top: 4px; width: 22px; height: 22px; border-width: 6px; }
   #modes button { font-size: 15px; padding: 4px 14px 5px 10px; --line: 2px; --cut: 7px; } #modes .on { font-size: 17px; } #modes small { font-size: 12px; }
   #modes .detail { width: 180px; font-size: 14px; padding: 3px 8px 4px; border-width: 2px; margin-top: 2px; }
+  #modes .detail:has(.levels) p { display: none; } #modes .levels { margin: 2px 0; } #modes .levels button { font-size: 14px; padding: 5px 4px 6px; }   /* pas la place pour les deux */
   #start #birds { gap: 6px; } #birds li { flex-basis: 104px; } #birds button { font-size: 12px; padding-bottom: 5px; --line: 3px; --cut: 9px; } #birds canvas { margin-top: 3px; }
   #birds .detail { right: 18px; top: 50px; width: 206px; padding: 7px 11px 12px; border-width: 3px; line-height: 1.15; } #birds strong { font-size: 17px; margin-bottom: 2px; } #birds .detail::before { height: 6px; }
   #start dl { gap: 2px 8px; margin: 4px 0 1px; } #start dd i { height: 9px; border-width: 2px; }
@@ -95,6 +101,7 @@ body:not(.flying) #credits img { height: 20px; }
   #modes button { font-size: 18px; white-space: nowrap; } #modes .on { font-size: 19px; }
   #modes .detail { width: 0; padding: 0; border: 0; background: none; font-size: 16px; }   /* la fiche dépasse sans écarter les arrêts */
   #modes .detail p { width: calc(100vw - 150px); padding: 5px 10px 6px; background: var(--paper); border: 3px solid var(--ink); }
+  #modes .levels { position: relative; width: calc(100vw - 150px); margin-top: -3px; } #modes .levels button { font-size: 17px; padding: 8px 6px 9px; }
   #tools { width: auto; }
   #perch { margin: 0; }
   #start #birds { flex-wrap: wrap; gap: 8px 6px; }

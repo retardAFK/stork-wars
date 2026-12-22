@@ -18,6 +18,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: echo "$GITHUB_SHA" > client/dist/version.txt
       - uses: actions/upload-artifact@v7

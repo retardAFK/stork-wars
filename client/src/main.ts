@@ -1,4 +1,4 @@
-import { BIRDS } from '@stork-wars/shared';
+import { BIRDS, damage, stepWorld } from '@stork-wars/shared';
 import * as THREE from 'three';
 import './ui/menu';
 import './ui/settings';
@@ -7,21 +7,22 @@ import { damageSmoke, updateParticles } from './effects/particles';
 import { updateTrails } from './effects/trails';
 import { probe, tiles } from './engine/city';
 import { toGeo, toLocal } from './engine/geo';
-import { pumpHeights, surfaceAt } from './engine/heights';
+import { heightAt, pumpHeights, surfaceAt } from './engine/heights';
 import { present } from './engine/post';
 import { camera, floorMesh, renderer, scene, sky } from './engine/scene';
 import { drawShadow } from './engine/shadow';
 import { T, frame, tick } from './engine/time';
 import { baseError, pace } from './engine/view';
 import { fireGuns } from './game/actions';
-import { hurt, nextWave, pause, startBattle, toMenu } from './game/battle';
+import './game/events';
+import { nextWave, pause, startBattle, toMenu } from './game/battle';
 import { moveCamera } from './game/camera';
 import { fly } from './game/flight';
-import { spawnFoe, updateFoe } from './game/foes';
+import { drawFoe, spawnFoe } from './game/foes';
 import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
-import { updateShots } from './game/projectiles';
-import { S, bullets, decoys, foes, missiles, stealth } from './game/state';
+import { drawShots } from './game/projectiles';
+import { S, foes, stealth, world } from './game/state';
 import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
@@ -31,10 +32,11 @@ import { drawRadar } from './ui/radar';
 import { toast } from './ui/toast';
 
 (window as any).__booted = true;
+world.height = heightAt;
 
 /** Tirs et vagues, absents en Balade */
 function fight(dt: number, inp: Input) {
-  if (inp.fire && S.gunT <= 0) { fireGuns(); S.gunT = 1 / S.spec.gunRate; }
+  if (inp.fire) fireGuns();
   if (!foes.length) {
     if (S.next === null) {                                 // vague terminée
       S.next = 6; S.score += 250 * S.wave; S.hp = Math.min(S.spec.hp, S.hp + S.spec.hp * 0.25); S.missiles = S.spec.missiles; S.decoys = 3;
@@ -47,19 +49,16 @@ function fight(dt: number, inp: Input) {
 function simulate(dt: number) {
   const inp = input();
   if (S.mode === 'play') {
-    const spec = S.spec;
-    S.gunT -= dt; S.hurt = Math.max(0, S.hurt - dt * 1.5);
-    S.spOn = Math.max(0, S.spOn - dt); S.spCd = Math.max(0, S.spCd - dt);
-    if (S.missiles < spec.missiles) { S.misT += dt; if (S.misT > 5.5) { S.misT = 0; S.missiles++; } }
-    if (S.decoys < 3) { S.decT += dt; if (S.decT > 11) { S.decT = 0; S.decoys++; } }
+    S.hurt = Math.max(0, S.hurt - dt * 1.5);
     fly(dt, inp);
     updateTarget(dt);
     if (S.game === 'balade') updateStroll(); else fight(dt, inp);
     setWind(S.speed);
   }
   if (S.mode === 'play' || S.mode === 'over') {
-    for (const f of [...foes]) updateFoe(f, dt);
-    updateShots(dt); updateParticles(dt);
+    stepWorld(world, dt);
+    for (const f of foes) drawFoe(f, dt);
+    drawShots(); updateParticles(dt);
     if (S.mode === 'play') { damageSmoke(S.pos, S.vel, 1 - S.hp / S.spec.hp); moveCamera(dt); }
     updateTrails(dt);
   }
@@ -96,4 +95,4 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, 0.05)); });
 
 // Accès depuis la console du navigateur et les essais automatiques
-(window as any).__game = { S, foes, bullets, missiles, decoys, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, hurt, toLocal, toGeo, get player() { return player; }, BIRDS };
+(window as any).__game = { S, foes, world, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, heightAt, hurt: (dmg: number) => damage(world, S, dmg, foes[0] ?? S, S.pos), toLocal, toGeo, get player() { return player; }, BIRDS };
