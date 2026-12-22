@@ -71,7 +71,12 @@ export type GameEvent =
   | { type: 'claw'; by: Fighter; who: Fighter } | { type: 'boom'; at: Vec } | { type: 'ground'; at: Vec };
 export interface World {
   time: number; flip: boolean; fighters: Fighter[]; bullets: Bullet[]; missiles: Missile[]; decoys: Decoy[];
-  arena: { x: number; z: number; r: number }; height: HeightAt; random: () => number; emit: (e: GameEvent) => void;
+  arena: { x: number; z: number; r: number };
+  /** Battle royale : cercle où les bots doivent rester, et bonus à ramasser */
+  bounds?: { x: number; z: number; r: number }; bonus?: { kind: 'coque' | 'armes' | 'turbo' | 'pouvoir'; pos: Vec }[];
+  /** Distance à partir de laquelle un bot laisse un ennemi tranquille, sauf s'il vient de lui tirer dessus */
+  wary?: number;
+  height: HeightAt; random: () => number; emit: (e: GameEvent) => void;
   /** Serveur : où se trouvait une machine il y a `lag` pas, pour juger un tir d'après ce que voyait le tireur */
   past?: (f: Fighter, lag: number) => Vec;
   /** Copie affichée par un joueur en ligne : les dégâts viennent du serveur */
@@ -136,7 +141,7 @@ export function clearGround(f: Fighter, dt: number) {
   f.pos.y = Math.min(f.pos.y, CEILING);
 }
 /** Mètres parcourus hors de la zone de combat */
-export const beyond = (w: World, p: Vec) => Math.hypot(p.x - w.arena.x, p.z - w.arena.z) - w.arena.r;
+export const beyond = (w: Pick<World, 'arena'>, p: Vec) => Math.hypot(p.x - w.arena.x, p.z - w.arena.z) - w.arena.r;
 /** Ramène doucement vers `home` un oiseau sorti de sa zone de `off` mètres */
 export function turnBack(f: Fighter, off: number, home: { x: number; z: number }, dt: number) {
   if (off > 0 && !f.dash && !f.move) f.yaw += clamp(angleDiff(yawTo(f.pos, vec(home.x, 0, home.z)), f.yaw), -1, 1) * clamp(off / 150, 0.3, 1.6) * dt;
@@ -255,7 +260,10 @@ export function damage(w: World, f: Fighter, dmg: number, by: Fighter, at: Vec) 
   if (f.kind === 'cigogne' && f.spOn > 0) dmg *= 0.2;
   f.hp -= dmg; f.hitAt = w.time; f.hitBy = by;
   w.emit({ type: 'hit', who: f, by, dmg, at });
-  if (f.hp > 0) return;
+  if (f.hp <= 0) kill(w, f, by);
+}
+/** Abat une machine ; `by` est elle-même si personne n'y est pour rien */
+export function kill(w: World, f: Fighter, by: Fighter) {
   f.hp = 0; f.dead = true;
   const i = w.fighters.indexOf(f); if (i >= 0) w.fighters.splice(i, 1);
   by.turbo.charge = Math.min(TURBO.max, by.turbo.charge + TURBO.kill);

@@ -6,7 +6,9 @@ import { camera } from '../engine/scene';
 import { T } from '../engine/time';
 import { ox } from '../engine/view';
 import { cam } from '../game/camera';
-import { S, allies, foes, world, type Ally } from '../game/state';
+import { netId } from '../online/match';
+import { S, allies, foes, isVersus, versus, world, type Ally } from '../game/state';
+import { BONUS_LOOK } from '../game/zone';
 import { communes, places, type Spot } from '../game/stroll';
 
 const pv = V(), above = V();
@@ -71,6 +73,18 @@ function drawAlly(a: Ally, W: number, H: number) {
   const w = 46, hp = Math.max(0, a.hp / a.max);
   label(a.name, p.x, p.y - 14, BLUE); ox.fillStyle = INK; ox.fillRect(p.x - w / 2 - 2, p.y - 10, w + 4, 8); ox.fillStyle = hp > 0.3 ? BLUE : RED; ox.fillRect(p.x - w / 2, p.y - 8, w * hp, 4);
 }
+/** Ennemi signalé par un équipier */
+function pingMark(x: number, y: number) {
+  const k = 1 + 0.15 * Math.sin(T * 9); ox.fillStyle = YELLOW; ox.strokeStyle = INK; ox.lineWidth = 5; ox.lineJoin = 'round';
+  ox.beginPath(); ox.moveTo(x, y + 13 * k); ox.lineTo(x - 11 * k, y - 9 * k); ox.lineTo(x + 11 * k, y - 9 * k); ox.closePath(); ox.stroke(); ox.fill();
+}
+/** Nom et distance des trois bonus les plus proches */
+function drawBonus() {
+  const near = versus.bonus.map(b => ({ b, d: Math.hypot(b.pos.x - S.pos.x, b.pos.y - S.pos.y, b.pos.z - S.pos.z) })).filter(o => o.d < 500).sort((a, b) => a.d - b.d).slice(0, 3);
+  for (const { b, d } of near) { const p = project(above.set(b.pos.x, b.pos.y - 7, b.pos.z)); if (p.on) label(`${BONUS_LOOK[b.kind].nom} · ${Math.round(d)} m`, p.x, p.y + 18, BONUS_LOOK[b.kind].color); }
+}
+/** Place du joueur éliminé */
+const place = () => versus.rows.find(r => r.id === netId())?.place ?? 0;
 /** Traits de vitesse du turbo, du bord vers le centre */
 function speedLines(W: number, H: number) {
   if (cam.turbo < 0.05) return;
@@ -101,8 +115,10 @@ export function drawOverlay() {
   const focal = H / 2 / Math.tan(camera.fov * D2R / 2);
   ox.font = font(15); ox.textAlign = 'center';
   if (S.game === 'balade') drawSpots();
+  if (versus.royale) drawBonus();
+  const crowd = S.game === 'royale';
   for (const f of foes) {
-    if (hidden(f)) continue;
+    if (hidden(f) || crowd && f !== S.target && f.pos.distanceTo(S.pos) > 700) continue;   // à 16, les plus lointains encombreraient l'écran
     const p = project(f.pos), dist = f.pos.distanceTo(S.pos), sel = f === S.target;
     if (p.on) {
       const s = clamp(f.radius * focal / Math.max(1, p.behind ? 1 : camera.position.distanceTo(f.pos)), 13, 80);
@@ -116,8 +132,9 @@ export function drawOverlay() {
       ox.fillStyle = RED; ox.fillRect(p.x - s, p.y - s - 12, s * 2 * Math.max(0, f.hp / f.max), 5);
       label(`${Math.round(dist)} m`, p.x, p.y + s + 18);
       if (sel && S.lock >= 1) label('Verrouillé', p.x, p.y - s - 20, YELLOW);
-      if (sel && f.type === 'boss') label(f.name, p.x, p.y + s + 35, YELLOW);
-    } else {
+      if (sel && f.type === 'boss' || f.type === 'rival' && (sel || dist < 260)) label(f.name, p.x, p.y + s + 35, sel ? YELLOW : '#fff');
+      if (versus.pings.has(f)) pingMark(p.x, p.y - s - 42);
+    } else if (sel || versus.pings.has(f) || !crowd || dist < 350) {
       pointer(p, W, H, sel ? YELLOW : RED);
     }
   }
@@ -129,6 +146,12 @@ export function drawOverlay() {
     if (p.on) inked(YELLOW, 3, () => { ox.beginPath(); ox.arc(p.x, p.y, 15, 0, 7); ox.stroke(); });
   }
   if (incoming && T % 0.4 < 0.25) { ox.font = '400 26px "Saira Stencil One", sans-serif'; label('Missile !', W / 2, H * 0.68, YELLOW); }
+  if (S.down && isVersus()) {
+    const lost = S.game === 'royale', n = versus.royale?.alive ?? 0;
+    ox.font = '400 30px "Saira Stencil One", sans-serif'; label(lost ? `Éliminé : ${place()}e sur ${versus.rows.length}` : S.down.bleed > 0 && !versus.killer ? 'En route !' : 'Abattu !', W / 2, H * 0.6, YELLOW);
+    ox.font = font(18); if (versus.killer) label(`par ${versus.killer}`, W / 2, H * 0.6 + 26);
+    label(lost ? `Encore ${n} en course. Pause pour quitter.` : `Retour dans ${Math.max(1, S.down.bleed)} s`, W / 2, H * 0.6 + (versus.killer ? 50 : 28)); return;
+  }
   if (S.down) {
     ox.font = '400 30px "Saira Stencil One", sans-serif'; label(S.down.out ? 'Hors combat' : S.down.save > 0 ? 'On te relève !' : 'À terre !', W / 2, H * 0.6, YELLOW);
     ox.font = font(18); label(S.down.out ? 'Tu reviens à la fin de la vague' : `Un allié peut te relever pendant ${Math.ceil(S.down.bleed)} s`, W / 2, H * 0.6 + 28);

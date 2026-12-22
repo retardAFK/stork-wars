@@ -22,8 +22,9 @@ import { drawFoe, spawnFoe } from './game/foes';
 import { input, keys, press, type Input } from './game/input';
 import { pickBird, player } from './game/player';
 import { drawShots } from './game/projectiles';
-import { S, allies, foes, stealth, world } from './game/state';
-import { netStats, stepCoop } from './online/coop';
+import { drawZone } from './game/zone';
+import { S, allies, foes, online, stealth, versus, world } from './game/state';
+import { netStats, stepMatch } from './online/match';
 import { communes, drawBeacons, places, startStroll, teleport, togglePerch, updateStroll } from './game/stroll';
 import { updateTarget } from './game/targeting';
 import { hideHome, renderHome } from './ui/home';
@@ -49,8 +50,8 @@ function fight(dt: number, inp: Input) {
 }
 function simulate(dt: number) {
   const inp = input();
-  if (S.game === 'coop' && S.mode !== 'menu') {               // en ligne, le serveur fait avancer le monde
-    stepCoop(dt, inp); drawShots(); updateParticles(dt); moveCamera(dt); updateTrails(dt); if (S.mode === 'play') setWind(S.down ? 0 : S.speed);
+  if (online() && S.mode !== 'menu') {               // en ligne, le serveur fait avancer le monde
+    stepMatch(dt, inp); drawShots(); updateParticles(dt); moveCamera(dt); updateTrails(dt); if (S.mode === 'play') setWind(S.down ? 0 : S.speed);
     return;
   }
   if (S.mode === 'play') {
@@ -78,7 +79,7 @@ function render() {
     if (tiles.lruCache.isFull()) tiles.errorTarget = Math.min(tiles.errorTarget * 1.2, 48);
     else if (tiles.errorTarget > baseError && tiles.lruCache.cachedBytes < tiles.lruCache.maxBytesSize * 0.8) tiles.errorTarget = Math.max(baseError, tiles.errorTarget / 1.08);
   }
-  drawBeacons();
+  drawBeacons(); drawZone();
   tiles.update();
   drawShadow(player.group, S.mode === 'menu' || !player.group.visible ? 0 : stealth() ? 0.3 : 1);
   present();
@@ -87,7 +88,7 @@ function render() {
 }
 /** Un pas de jeu sans affichage, pour les essais automatiques */
 function sim(dt: number) {
-  if (S.mode !== 'pause' || S.game === 'coop') tick(dt);
+  if (S.mode !== 'pause' || online()) tick(dt);
   simulate(dt);
   pumpHeights();
 }
@@ -97,7 +98,7 @@ function step(dt: number) {
   render();
 }
 const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, S.game === 'coop' ? 0.25 : 0.05)); });
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); if (S.mode === 'play') pace(dt); step(Math.min(dt, online() ? 0.25 : 0.05)); });
 
 // Accès depuis la console du navigateur et les essais automatiques
-(window as any).__game = { S, foes, allies, netStats, world, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, heightAt, hurt: (dmg: number) => damage(world, S, dmg, foes[0] ?? S, S.pos), toLocal, toGeo, get player() { return player; }, BIRDS };
+(window as any).__game = { S, foes, allies, versus, netStats, world, keys, tiles, renderer, scene, camera, step, sim, startBattle, startStroll, teleport, togglePerch, communes, places, toMenu, pickBird, pause, spawnFoe, nextWave, press, surfaceAt, heightAt, hurt: (dmg: number) => damage(world, S, dmg, foes[0] ?? S, S.pos), toLocal, toGeo, get player() { return player; }, BIRDS };

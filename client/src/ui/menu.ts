@@ -2,7 +2,7 @@ import '@fontsource/saira-stencil-one/latin-400.css';
 import '@fontsource/sofia-sans-condensed/latin-600.css';
 import '@fontsource/sofia-sans-condensed/latin-800.css';
 import './home.css';
-import { ARENES, BIRDS, SKILLS, type BirdKind, type BirdSpec, type Level } from '@stork-wars/shared';
+import { ARENES, BIRDS, SKILLS, type BirdKind, type BirdSpec, type GameId, type Level } from '@stork-wars/shared';
 import { toLocal } from '../engine/geo';
 import { hcache, loadGrid } from '../engine/heights';
 import { pickBird } from '../game/player';
@@ -47,11 +47,11 @@ function levelPicker() {
 
 /** Un mode en ligne s'ouvre dès que son serveur répond, et se ferme s'il s'arrête */
 async function watch(mode: Mode, block: (why: string | null) => void) {
-  const invite = new URLSearchParams(location.search).get('salon')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0];
+  const invite = new URLSearchParams(location.search).get('salon')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0], wanted = new URLSearchParams(location.search).get('mode') ?? 'coop';
   for (let first = true; ; first = false) {
     if (S.mode === 'menu' && !document.hidden) {
       const why = await mode.blocked!(); block(why); if (why !== null && modeButtons.get(mode)?.classList.contains('on')) pickMode(MODES[0]);
-      if (first && invite) { history.replaceState(null, '', location.pathname); if (why === null) { pickMode(mode); openSalon(invite); } else toast('Le jeu en ligne n’est pas disponible pour le moment', 3000); }
+      if (first && invite && (MODES.some(m => m.blocked && m.id === wanted) ? mode.id === wanted : mode.id === 'coop')) { history.replaceState(null, '', location.pathname); if (why === null) { pickMode(mode); openSalon(mode.id as GameId, invite); } else toast('Le jeu en ligne n’est pas disponible pour le moment', 3000); }
     }
     await new Promise(r => setTimeout(r, 30000));
   }

@@ -99,6 +99,7 @@ const mates = (w: World, f: Fighter, foe: Fighter) => w.fighters.filter(o => o !
 function choose(w: World, f: Fighter, b: Brain) {
   let best: Memory | null = null, score = Infinity;
   for (const m of b.memory.values()) if (m.last > 0) {
+    if (w.wary && dist(m.pos, f.pos) > w.wary && !(m.who === f.hitBy && w.time - f.hitAt < 6)) continue;
     const s = dist(m.pos, f.pos) + angle(heading(f.yaw, 0), sub(m.pos, f.pos)) * 90 + (w.time - m.last) * 60
       + (mates(w, f, m.who).length >= b.skill.pack ? 260 : 0) - (m.who === b.foe ? 180 : 0);
     if (s < score) { score = s; best = m; }
@@ -109,13 +110,24 @@ function choose(w: World, f: Fighter, b: Brain) {
   const others = mates(w, f, b.foe), count = (r: Brain['role']) => others.filter(o => o.brain!.role === r).length;
   if (b.role === 'attente' && others.length < b.skill.pack) b.role = count('face') <= count('flanc') ? 'face' : 'flanc';
 }
+/** Cercle où rester : la zone de combat, ou celle du battle royale */
+const homeOf = (w: World) => w.bounds ?? w.arena;
+/** Bonus utile assez proche pour faire le détour, sinon null */
+function bonusNear(w: World, f: Fighter, reach: number) {
+  let best: Vec | null = null, near = reach;
+  for (const o of w.bonus ?? []) {
+    if (o.kind === 'coque' ? f.hp > f.max * 0.75 : o.kind === 'armes' ? f.missiles > f.spec.missiles / 2 : o.kind === 'pouvoir' ? f.spCd < 6 : f.turbo.charge > 40) continue;
+    const d = dist(o.pos, f.pos); if (d < near && beyond({ arena: homeOf(w) }, o.pos) < -10) { near = d; best = o.pos; }
+  }
+  return best;
+}
 /** Un point bas, à l'abri du regard d'un ennemi derrière un bâtiment, et sinon loin de lui */
 function cover(w: World, f: Fighter, threat: Vec) {
   let best = vec(), score = -Infinity;
   for (let i = 0; i < 18; i++) {
     const a = f.yaw + (i / 18 + w.random() / 18) * Math.PI * 2, r = 90 + w.random() * 190, p = vec(f.pos.x + Math.sin(a) * r, 0, f.pos.z - Math.cos(a) * r);
     p.y = (w.height(p.x, p.z) ?? 0) + 14;
-    const s = (clearLine(w.height, threat, p) ? 0 : 320) + dist(p, threat) * 0.5 - r * 0.4 - p.y * 0.8 - Math.abs(angleDiff(a, f.yaw)) * 45 - Math.max(0, beyond(w, p) + 60) * 5;
+    const s = (clearLine(w.height, threat, p) ? 0 : 320) + dist(p, threat) * 0.5 - r * 0.4 - p.y * 0.8 - Math.abs(angleDiff(a, f.yaw)) * 45 - Math.max(0, beyond({ arena: homeOf(w) }, p) + 60) * 5;
     if (s > score) { score = s; best = p; }
   }
   return best;
@@ -129,11 +141,12 @@ function decide(w: World, f: Fighter, b: Brain) {
   f.target = m?.seen && m.last > 0 ? b.foe : null;
   if (f.daze > 0 && b.mode !== 'dégage') breakOff(w, f, b, 2.2);
   if (!m) {
+    const gift = b.mode === 'cherche' && bonusNear(w, f, 450); if (gift) { b.goal = copy(vec(), gift); b.patrolEnd = w.time + 1; return; }
     if (b.mode === 'attaque' || b.mode === 'cherche') {
       if (b.mode !== 'cherche') { b.mode = 'cherche'; b.patrolEnd = w.time + 6; }   // d'abord là où l'ennemi a disparu
       if (w.time > b.patrolEnd || flat(f.pos, b.goal) < 70) {
-        const a = w.random() * Math.PI * 2, r = Math.sqrt(w.random()) * w.arena.r * 0.7;
-        b.goal = vec(w.arena.x + Math.sin(a) * r, 0, w.arena.z + Math.cos(a) * r); b.goal.y = (w.height(b.goal.x, b.goal.z) ?? 0) + 60 + w.random() * 60; b.patrolEnd = w.time + 14;
+        const a = w.random() * Math.PI * 2, home = homeOf(w), r = Math.sqrt(w.random()) * home.r * 0.7;
+        b.goal = vec(home.x + Math.sin(a) * r, 0, home.z + Math.cos(a) * r); b.goal.y = (w.height(b.goal.x, b.goal.z) ?? 0) + 60 + w.random() * 60; b.patrolEnd = w.time + 14;
       }
     } else if (w.time > b.modeEnd) enter(w, b, 'cherche', 0);
     return;
@@ -143,7 +156,8 @@ function decide(w: World, f: Fighter, b: Brain) {
   if (b.mode !== 'attaque' && w.time > b.modeEnd) b.mode = 'attaque';
   // coque basse : on rompt, une fois de temps en temps, pour se cacher
   if (f.hp < f.max * 0.35 && w.time > b.retreatAt && d < 450) { b.retreatAt = w.time + 20; b.goal = cover(w, f, at); enter(w, b, 'couvert', 5.5); }
-  if (b.mode === 'couvert' && flat(f.pos, b.goal) < 45) b.goal = cover(w, f, at);
+  const gift = b.mode === 'couvert' && bonusNear(w, f, 350); if (gift) b.goal = copy(vec(), gift);
+  else if (b.mode === 'couvert' && flat(f.pos, b.goal) < 45) b.goal = cover(w, f, at);
   if (b.mode === 'attaque') {
     if (d < 58) return breakOff(w, f, b, 1.8 + (1 - b.skill.nerve) * 1.8);
     b.goal = approach(w, f, b, m, at, d);
@@ -220,8 +234,8 @@ function shoot(w: World, f: Fighter, b: Brain, cmd: Command) {
 function flyTo(w: World, f: Fighter, b: Brain, cmd: Command) {
   const goal = copy(vec(), b.goal);
   for (const o of w.fighters) if (o !== f && o.team === f.team) { const s = sub(f.pos, o.pos), l = dist(f.pos, o.pos); if (l < 40 && l > 0.01) add(goal, s, (40 - l) / l * 4); }
-  const out = Math.hypot(goal.x - w.arena.x, goal.z - w.arena.z), max = w.arena.r - 60;
-  if (out > max) { goal.x = w.arena.x + (goal.x - w.arena.x) * max / out; goal.z = w.arena.z + (goal.z - w.arena.z) * max / out; }
+  const home = homeOf(w), out = Math.hypot(goal.x - home.x, goal.z - home.z), max = Math.max(home.r - 60, home.r * 0.6);
+  if (out > max) { goal.x = home.x + (goal.x - home.x) * max / out; goal.z = home.z + (goal.z - home.z) * max / out; }
   goal.y = Math.max(goal.y, (w.height(goal.x, goal.z) ?? 0) + 8);
   const d = dist(goal, f.pos), diff = angleDiff(yawTo(f.pos, goal), f.yaw), rise = Math.atan2(goal.y - f.pos.y, Math.max(1, flat(goal, f.pos)));
   cmd.turn = clamp(diff / 0.3, -1, 1); cmd.climb = clamp(rise / 0.7, -1, 1);

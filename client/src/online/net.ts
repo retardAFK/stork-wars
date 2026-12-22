@@ -1,5 +1,6 @@
 // Liaison avec le serveur de jeu, sous /jeu à la même adresse que le site
 import { type JoinOptions } from './types';
+import type { GameId } from '@stork-wars/shared';
 import type { Room } from '@colyseus/sdk';
 
 declare const __VERSION__: string;
@@ -14,8 +15,8 @@ export async function serverState(): Promise<'ok' | 'absent' | 'version'> {
   } catch { return 'absent'; }
 }
 const connect = async () => new (await import('@colyseus/sdk')).Client(BASE.href);
-export async function joinQuick(o: JoinOptions): Promise<Room> { return (await connect()).joinOrCreate('coop', { ...o, open: true, v: __VERSION__ }); }
-export async function createPrivate(o: JoinOptions): Promise<Room> { return (await connect()).create('coop', { ...o, open: false, v: __VERSION__ }); }
+export async function joinQuick(mode: GameId, o: JoinOptions): Promise<Room> { return (await connect()).joinOrCreate(mode, { ...o, open: true, v: __VERSION__ }); }
+export async function createPrivate(mode: GameId, o: JoinOptions): Promise<Room> { return (await connect()).create(mode, { ...o, open: false, v: __VERSION__ }); }
 export async function joinCode(code: string, o: JoinOptions): Promise<Room> { return (await connect()).joinById(code, { ...o, v: __VERSION__ }); }
 /** Raison d'un refus, en clair */
 export function explain(e: unknown) {

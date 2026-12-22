@@ -1,49 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { gunzipSync } from 'node:zlib';
-import { newBrain, SKILLS, think, type Brain, type Level } from './brain.ts';
+import { type Level } from './brain.ts';
 import { COOP, Coop } from './coop.ts';
-import { arenaAt } from './geo.ts';
-import { Replica } from './replica.ts';
-import { gridHeights } from './terrain.ts';
 import { dist, seeded, vec } from './vec.ts';
 import { waveList } from './waves.ts';
-import { SNAP, STEP, cleanName, readCommand, type NetCommand, type Snapshot } from './wire.ts';
-import { damage, newWorld, type Fighter } from './world.ts';
+import { STEP, cleanName, readCommand, type NetCommand } from './wire.ts';
+import { damage, type Fighter } from './world.ts';
+import { arena, city, online } from '../test/online.ts';
 
-const c = arenaAt(0), arena = { x: c.x, z: c.z, r: 900 };
-const city = gridHeights(gunzipSync(readFileSync(new URL('../../client/public/heights/0.bin', import.meta.url))), c.x, c.z);
 const game = (seed = 1, level: Level = 'normal') => new Coop({ arena, height: city, level, random: seeded(seed) });
 const cmd = (seq: number, o: Partial<NetCommand> = {}): NetCommand => ({ seq, view: 0, turn: 0, climb: 0, boost: false, dive: false, slow: false, target: 0, ...o });
-
-/** Des joueurs simulés derrière une connexion lente et irrégulière : chacun ne connaît que ce que montre sa copie */
-function online(o: { seed: number; players: number; delay: number; jitter: number; seconds: number; level?: Level }) {
-  const random = seeded(o.seed + 99), g = game(o.seed, o.level), mail: { at: number; run: () => void }[] = []; let t = 0;
-  const lanes = new Map<string, number>();                    // une connexion garde l'ordre des messages
-  const post = (lane: string, run: () => void) => { const at = Math.max(lanes.get(lane) ?? 0, t + o.delay + random() * o.jitter); lanes.set(lane, at); mail.push({ at, run }); };
-  const errors: number[] = [], kills = { seen: 0 }; let maxGap = 0;
-  const players = Array.from({ length: o.players }, (_, i) => {
-    const id = `j${i}`; g.join(id, (['cigogne', 'faucon', 'chouette', 'coq'] as const)[i % 4]);
-    const r = new Replica({ kind: g.players.get(id)!.kind, arena, height: city, emit: e => { if (e.type === 'kill' && e.who.team) kills.seen++; } });
-    return { id, r, brain: newBrain(SKILLS.difficile, random) as Brain };
-  });
-  for (let n = 0; t < o.seconds && !g.over; n++) {
-    t = n * STEP; mail.sort((a, b) => a.at - b.at); while (mail.length && mail[0].at <= t) mail.shift()!.run();
-    g.step();
-    if (n % SNAP === 0) { const s = g.snapshot(); for (const p of players) { const mine: Snapshot = structuredClone({ ...s, ...g.own(p.id) }); post(`${p.id}<`, () => { p.r.receive(mine); if (!p.r.driven) errors.push(p.r.error); }); } }
-    for (const p of players) {
-      p.r.advance(STEP);
-      if (!p.r.ready || p.r.me.dead) continue;
-      const w = newWorld({ arena, height: city, random }); w.time = t; w.fighters = [p.r.me, ...p.r.others.values()].filter(f => !f.dead); w.missiles = p.r.missiles;
-      const a = think(w, p.r.me, p.brain, STEP), msg = p.r.step({ ...a, aim: undefined, cone: 0.34, target: p.brain.foe?.id ?? 0 });
-      post(`${p.id}>`, () => g.command(p.id, readCommand(msg)!));
-      for (const f of p.r.others.values()) { const real = g.world.fighters.find(x => x.id === f.id); if (real && t > 3) maxGap = Math.max(maxGap, dist(real.pos, f.pos)); }
-    }
-  }
-  errors.sort((a, b) => a - b);
-  return { g, players, errors, kills, maxGap, t, p: (q: number) => errors[Math.floor(errors.length * q)] ?? 0 };
-}
 
 test('à plusieurs, les vagues grossissent sans dépasser ce que les téléphones supportent', () => {
   assert.deepEqual(waveList(4), waveList(4, 1));
@@ -51,12 +17,12 @@ test('à plusieurs, les vagues grossissent sans dépasser ce que les téléphone
   assert.ok(waveList(5, 4).length > waveList(5, 2).length);
 });
 test('sans incident de réseau, la prédiction tombe exactement juste', () => {
-  const r = online({ seed: 3, players: 2, delay: 0.05, jitter: 0, seconds: 20 });
+  const r = online(game(3), { seed: 3, players: 2, delay: 0.05, jitter: 0, seconds: 20 });
   assert.ok(r.p(0.9) < 0.05, `écart ${r.p(0.9)}`);
 });
 for (const [nom, delay, jitter] of [['fibre', 0.015, 0.01], ['4G', 0.05, 0.05], ['mauvaise 4G', 0.12, 0.12]] as const)
   test(`4 joueurs en ${nom} : vol fluide, et ils repoussent des vagues`, () => {
-    const r = online({ seed: 5, players: 4, delay, jitter, seconds: 150, level: 'facile' });
+    const r = online(game(5, 'facile'), { seed: 5, players: 4, delay, jitter, seconds: 150 });
     assert.ok(r.p(0.5) < 0.05 && r.p(0.95) < 1.5, `corrections ${r.p(0.5)} ${r.p(0.95)}`);
     assert.ok(r.g.wave >= 3, `vague ${r.g.wave}`); assert.ok(r.kills.seen > 0);
   });

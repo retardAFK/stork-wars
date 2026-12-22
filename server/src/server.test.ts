@@ -53,6 +53,23 @@ test('partie rapide : les inconnus se retrouvent, sans tomber dans un salon priv
   assert.equal(a.room.roomId, b.room.roomId); assert.notEqual(a.room.roomId, hidden.room.roomId);
   await until(() => a.lobby?.start != null, 'compte à rebours'); await quit(a, b, hidden);
 });
+test('match par équipes : on choisit son camp, on part même seul, les bots complètent, et un retardataire prend la place de l’un d’eux', async () => {
+  const net = new Client(URL_), a = follow(await net.create('equipes', { v, nom: 'Léa', level: 'facile' })), b = follow(await net.joinById(a.room.roomId, { v, nom: 'Tom' }));
+  await until(() => a.lobby?.seats.length === 2, 'deux joueurs'); assert.equal(a.lobby!.mode, 'equipes'); assert.deepEqual(a.lobby!.seats.map(s => s.team), [0, 1]);
+  b.room.send('equipe'); await until(() => a.lobby!.seats[1].team === 0, 'même équipe');
+  a.room.send('partir'); await until(() => a.snap?.own && b.snap?.own, 'vol');
+  assert.equal(a.snap!.rows.length, 12); assert.equal(a.lobby!.bots.length, 10); assert.equal(a.snap!.team, b.snap!.team);
+  const c = follow(await net.joinById(a.room.roomId, { v })); await until(() => c.snap?.own, 'arrivée en cours'); assert.equal(c.snap!.team, 1); assert.equal(a.lobby!.bots.length, 9);
+  await quit(c); await until(() => a.lobby!.bots.length === 10, 'un bot reprend la place'); await quit(a, b);
+  await until(async () => (await etat()).salons === 0, 'salon fermé');
+});
+test('battle royale : 16 oiseaux ; en partie rapide, les suivants vont dans un autre salon', async () => {
+  const net = new Client(URL_), a = follow(await net.create('royale', { v, nom: 'Léa' })), b = follow(await net.joinById(a.room.roomId, { v }));
+  await until(() => a.lobby?.seats.length === 2, 'deux joueurs'); a.room.send('partir'); await until(() => a.snap?.own && b.snap?.own, 'vol');
+  assert.equal(a.snap!.rows.length, 16); assert.notEqual(a.snap!.team, b.snap!.team); assert.equal(a.snap!.game.length, 10);
+  const c = follow(await net.joinById(a.room.roomId, { v })); await until(() => c.lobby, 'salon'); await wait(200); assert.equal(c.snap, null, 'une seule vie : on attend la suivante');
+  await quit(a, b, c); await until(async () => (await etat()).salons === 0, 'salon fermé');
+});
 test('un jeu d’une autre version est refusé', async () => {
   const net = new Client(URL_);
   await assert.rejects(net.joinOrCreate('coop', { v: 'ancienne', open: true })); await assert.rejects(net.joinById('ZZZZ', { v }));
