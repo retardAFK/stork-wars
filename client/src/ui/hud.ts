@@ -37,7 +37,7 @@ export function updateHud() {
   if (S.game === 'balade') {
     $('team').hidden = true;
     $('wave').textContent = here; $('left').textContent = progress();
-    $('alt').textContent = S.perch?.down ? 'posé' : `${Math.max(0, Math.round(S.pos.y - S.ground))} m du sol · ${Math.round(S.speed * 3.6)} km/h`;
+    $('alt').textContent = S.perch?.down ? 'posé' : `${Math.max(0, Math.round(S.pos.y - S.ground))} m${phone ? '' : ' du sol'} · ${Math.round(S.speed * 3.6)} km/h`;
     return updateGauges();
   }
   if (isVersus()) drawVersus(); else {
@@ -45,19 +45,24 @@ export function updateHud() {
     $('wave').textContent = `Vague ${Math.max(1, S.wave)}`;
     drawStops();
     $('score').textContent = String(S.score);
-    $('best').textContent = S.game === 'coop' ? `${S.kills} abattu${S.kills > 1 ? 's' : ''} par toi` : `record ${Math.max(bestOf(S.level), S.score)}`;
+    $('best').textContent = S.game === 'coop' || phone ? `${S.kills} abattu${S.kills > 1 ? 's' : ''}${phone ? '' : ' par toi'}` : `record ${Math.max(bestOf(S.level), S.score)}`;
   }
   drawTeam();
-  $('alt').textContent = `${Math.max(0, Math.round(S.pos.y - S.ground))} m du sol · ${Math.round(S.speed * 3.6)} km/h${phone ? '' : ` · coque ${Math.ceil(S.hp)}/${S.spec.hp}`}`;
+  $('alt').textContent = `${Math.max(0, Math.round(S.pos.y - S.ground))} m${phone ? '' : ' du sol'} · ${Math.round(S.speed * 3.6)} km/h${phone ? '' : ` · coque ${Math.ceil(S.hp)}/${S.spec.hp}`}`;
   const hp = S.hp / S.spec.hp, bar = $('hpbar').firstElementChild as HTMLElement;
   bar.style.width = `${hp * 100}%`; bar.style.backgroundColor = hp > 0.5 ? '#57c7ff' : hp > 0.25 ? '#ffc83d' : '#e33a22';
   [...$('mis').children].forEach((b, i) => b.classList.toggle('on', i < S.missiles));
   [...$('decs').children].forEach((b, i) => b.classList.toggle('on', i < S.decoys));
   ($('spbar').firstElementChild as HTMLElement).style.width = `${(1 - S.spCd / S.spec.cd) * 100}%`;
+  stock('n-missile', S.missiles); stock('n-decoy', S.decoys);
+  ring('spring', 1 - S.spCd / S.spec.cd);
   updateGauges();
 }
+/** Sur téléphone, le stock se lit sur le bouton, et la recharge sur l'anneau qui l'entoure */
+function stock(id: string, n: number) { const el = $(id); el.textContent = String(n); el.parentElement!.classList.toggle('empty', n <= 0); }
+function ring(id: string, k: number) { $(id).style.setProperty('--k', `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`); }
 function updateGauges() {
   const turbo = $('turbobar').firstElementChild as HTMLElement;
-  turbo.style.width = `${S.turbo.charge}%`; turbo.classList.toggle('on', S.boost);
+  turbo.style.width = `${S.turbo.charge}%`; turbo.classList.toggle('on', S.boost); ring('turboring', S.turbo.charge / 100);
   [...$('moves').children].forEach((b, i) => b.classList.toggle('on', i < S.charges.n));
 }

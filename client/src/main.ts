@@ -85,7 +85,7 @@ function render() {
   drawShadow(player.group, S.mode === 'menu' || !player.group.visible ? 0 : stealth() ? 0.3 : 1);
   present();
   drawOverlay();
-  if ((S.mode === 'play') && frame % 3 === 0) { drawRadar(); updateHud(); }
+  if ((S.mode === 'play' || S.mode === 'pause' && online()) && frame % 3 === 0) { drawRadar(); updateHud(); }
 }
 /** Un pas de jeu sans affichage, pour les essais automatiques */
 function sim(dt: number) {
