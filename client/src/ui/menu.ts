@@ -70,6 +70,7 @@ for (const mode of MODES) {
   if (mode.bots) button.nextElementSibling!.append(levelPicker());
   modeButtons.set(mode, button);
 }
+$('modes').style.setProperty('--count', String(MODES.length));   // une colonne par mode sur téléphone
 pickMode(MODES.find(m => m.start)!);
 
 // Oiseaux

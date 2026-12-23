@@ -70,6 +70,13 @@ body:not(.flying) #credits img { height: 20px; }
 #keys h2 { font-size: 44px; }
 #keys .keys { display: grid; gap: 7px; margin: 16px 0 20px; }
 
+/* Ordinateur portable : titre sur une ligne et arrêts resserrés, pour que toute la ligne tienne au-dessus des oiseaux */
+@media (min-width: 901px) and (min-height: 621px) and (max-height: 800px) {
+  #start h1 { font-size: 60px; } #start h1 span { display: inline; } #start h1 span + span { padding: 0; }
+  #modes { margin-top: 14px; } #modes li { padding-block: 2px; } #modes li::before { top: 9px; } #modes li:has(.on)::before { top: 4px; }
+  #modes button { font-size: 19px; padding-block: 5px 7px; } #modes .on { font-size: 22px; }
+  #modes .detail { width: 250px; font-size: 16px; padding-block: 4px 6px; }
+}
 /* Téléphone à l'horizontale et fenêtres basses */
 @media (max-height: 620px) and (min-width: 621px) {
   #start { --gut: 6px; --deck: 112px; padding: 14px 18px 22px; column-gap: 12px; grid-template: auto minmax(0, 1fr) 76px / auto minmax(0, 1fr) 206px; grid-template-areas: "title perch tools" "modes perch ." "birds birds launch"; font-size: 14px; }
@@ -89,19 +96,30 @@ body:not(.flying) #credits img { height: 20px; }
   #tools :is(button, select) { font-size: 13px; padding: 4px 9px 5px; --line: 2px; --cut: 7px; } #tools select { padding: 2px 4px; border-width: 2px; }
   body:not(.flying) #credits { font-size: 8px; padding: 1px 8px; } body:not(.flying) #credits img { height: 12px; }
 }
+/* Très petits téléphones à l'horizontale */
+@media (max-height: 350px) and (min-width: 621px) {
+  #start h1 { font-size: 26px; margin-top: 2px; } #modes { margin-top: 4px; } #modes li { padding-block: 0; }
+  #modes button { font-size: 13px; padding-block: 3px 4px; } #modes .on { font-size: 15px; } #modes li::before { top: 4px; } #modes li:has(.on)::before { top: 2px; }
+  #modes .levels { margin: 0; } #modes .levels button { font-size: 13px; padding-block: 3px 4px; }
+}
 /* Téléphone à la verticale et fenêtres étroites */
 @media (max-width: 900px) and (min-height: 621px), (max-width: 620px) {
-  #start { --gut: 6px; --deck: 356px; padding: 20px 18px 62px; grid-template: auto auto minmax(120px, 1fr) auto auto auto / minmax(0, 1fr) auto; grid-template-areas: "title tools" "modes modes" "perch perch" "birds birds" "launch go" ". ."; row-gap: 10px; overflow: hidden auto; }
-  #start::before, #deck { position: fixed; }
+  #start { --gut: 6px; padding: 20px 18px 62px; grid-template: auto auto minmax(96px, 1fr) auto auto auto / minmax(0, 1fr) auto; grid-template-areas: "title tools" "modes modes" "perch perch" "birds birds" "launch go" ". ."; row-gap: 7px; overflow: hidden auto; }
+  #start::before { position: fixed; }
+  #deck { position: relative; grid-area: 4 / 1 / 7 / -1; height: auto; margin: 84px -18px -62px; }   /* défile avec la page, sinon la bande passe sur les modes des petits écrans */
+  body:not(.flying) #credits { background: var(--paper); }
   #start h1 { font-size: clamp(46px, 14vw, 84px); }
   #tools { flex-direction: column; align-items: stretch; }
-  #modes { display: grid; grid-auto-flow: column; justify-content: start; justify-self: stretch; gap: 0 10px; overflow-x: auto; margin-top: 6px; scrollbar-width: none; padding-top: 34px !important; }
-  #modes::before { left: 0; right: 0; bottom: auto; top: 9px; width: 760px; height: 12px; }
-  #modes li { display: block; padding: 0; } #modes li::before { left: 10px; top: -30px; width: 22px; height: 22px; } #modes li:has(.on)::before { left: 6px; top: -34px; width: 30px; height: 30px; border-width: 8px; }
-  #modes button { font-size: 18px; white-space: nowrap; } #modes .on { font-size: 19px; }
-  #modes .detail { width: 0; padding: 0; border: 0; background: none; font-size: 16px; }   /* la fiche dépasse sans écarter les arrêts */
-  #modes .detail p { width: calc(100vw - 150px); padding: 5px 10px 6px; background: var(--paper); border: 3px solid var(--ink); }
-  #modes .levels { position: relative; width: calc(100vw - 150px); margin-top: -3px; } #modes .levels button { font-size: 17px; padding: 8px 6px 9px; }
+  /* Tous les modes côte à côte, sans défilement : les arrêts, puis les noms (sur deux lignes s'il le faut), puis la fiche du mode choisi */
+  #modes { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); justify-self: stretch; gap: 4px 6px; margin-top: 6px; }
+  #modes::before { left: 0; right: 0; bottom: auto; top: 9px; width: auto; height: 12px; }
+  #modes li { display: contents; }
+  #modes li::before, #modes li:has(.on)::before { position: relative; left: auto; top: auto; grid-row: 1; place-self: center; width: 22px; height: 22px; }
+  #modes li:has(.on)::before { width: 30px; height: 30px; border-width: 8px; }
+  #modes li > button, #modes li > .on { grid-row: 2; font-size: clamp(13px, 3.6vw, 19px); line-height: 1.05; padding: 7px 4px 8px; }
+  #modes small { display: block; font-size: 12px; margin: 0; }
+  #modes .detail { grid-area: 3 / 1 / auto / -1; width: auto; margin: 0; padding: 5px 10px 7px; font-size: 16px; }
+  #modes .levels button { font-size: 17px; padding: 8px 6px 9px; }
   #tools { width: auto; }
   #perch { margin: 0; }
   #start #birds { flex-wrap: wrap; gap: 8px 6px; }
@@ -110,4 +128,13 @@ body:not(.flying) #credits img { height: 20px; }
   #birds strong { font-size: 21px; } #start dl { grid-template: auto auto / repeat(3, 1fr); grid-auto-flow: column; gap: 1px 14px; margin: 5px 0 2px; } #start dd i { height: 10px; border-width: 2px; }
   #go { grid-area: go; position: relative !important; right: auto; bottom: auto; width: 172px; height: 104px; font-size: 25px; -webkit-text-stroke-width: 6px; } #go::before { inset: 5px 8px; }
   #launch { align-content: center; } #launch label { grid-template-columns: 1fr; gap: 1px; }
+}
+/* Téléphone à la verticale, navigateur ouvert : tout est resserré pour garder le bouton de départ à l'écran */
+@media (max-width: 620px) and (max-height: 860px) {
+  #start { grid-template-rows: auto auto auto minmax(70px, 1fr) auto auto auto; grid-template-areas: "tools tools" "title title" "modes modes" "perch perch" "birds birds" "launch go" ". ."; }
+  #deck { grid-row: 5 / 8; margin-top: 50px; }
+  #start h1 { font-size: 42px; margin-top: 7px; } #start h1 span { display: inline; } #start h1 span + span { padding: 0; }
+  #tools { flex-direction: row; gap: 6px; } #tools :is(button, select) { font-size: 14px; padding: 5px 8px 6px; }
+  #modes { margin-top: 0; }
+  #birds .detail p { display: none; } #birds button { height: 66px; }
 }
