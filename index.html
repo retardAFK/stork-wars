@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Stork Wars : combat d'oiseaux mécaniques sur Strasbourg</title>
-  <script type="module" crossorigin src="./assets/index-GeRxjKVq.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BmIBI82p.css">
+  <script type="module" crossorigin src="./assets/index-CBoCsSRD.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-FIVAAVrO.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -23,8 +23,8 @@
   <div class="panel" id="status">
     <div id="bname"></div><div id="alt"></div>
     <div class="bar fight" id="hpbar"><i></i></div>
-    <div class="row"><small>Turbo <kbd data-hint="turbo"></kbd></small><div class="bar" id="turbobar"><i></i></div></div>
-    <div class="row"><small>Figures</small><div class="pips" id="moves"></div></div>
+    <div class="row" id="turborow"><small>Turbo <kbd data-hint="turbo"></kbd></small><div class="bar" id="turbobar"><i></i></div></div>
+    <div class="row" id="movesrow"><small>Figures</small><div class="pips" id="moves"></div></div>
     <div class="row fight"><small>Missiles <kbd data-hint="missile"></kbd></small><div class="pips" id="mis"></div></div>
     <div class="row fight"><small>Leurres <kbd data-hint="decoy"></kbd></small><div class="pips" id="decs"></div></div>
     <div class="row fight"><small><span id="spname"></span> <kbd data-hint="power"></kbd></small><div class="bar" id="spbar"><i></i></div></div>
@@ -36,11 +36,11 @@
   <div id="warn" hidden></div>
   <div id="stick"><i></i></div>
   <div id="touch">
-    <button class="t-guns fight" data-act="guns" data-hold>Tir</button><button class="t-turbo" data-act="turbo" data-hold>Turbo</button>
-    <button class="t-missile" id="btn-missile" data-act="missile">Missile</button><button class="t-power" data-act="power" id="btn-power">Pouvoir</button>
-    <button class="t-decoy" id="btn-decoy" data-act="decoy">Leurre</button><button class="t-target fight" data-act="target">Cible</button>
-    <button class="t-slow" data-act="slow" data-hold>Frein / piqué</button>
-    <button class="t-pause" data-act="pause" aria-label="Pause">II</button><button class="t-map" data-act="map">Carte</button><button class="t-ping" data-act="ping">Signaler</button>
+    <button class="t-guns fight" data-act="guns" data-hold><span>Tir</span></button><button class="t-turbo" data-act="turbo" data-hold><span>Turbo</span><i id="turboring"></i></button>
+    <button class="t-missile" data-act="missile"><span id="btn-missile">Missile</span><b class="fight" id="n-missile"></b></button><button class="t-power" data-act="power"><span id="btn-power">Pouvoir</span><i class="fight" id="spring"></i></button>
+    <button class="t-decoy" data-act="decoy"><span id="btn-decoy">Leurre</span><b class="fight" id="n-decoy"></b></button><button class="t-target fight" data-act="target"><span>Cible</span></button>
+    <button class="t-slow" data-act="slow" data-hold><span>Frein / piqué</span></button>
+    <button class="t-pause" data-act="pause"><span>Pause</span></button><button class="t-map" data-act="map">Carte</button><button class="t-ping" data-act="ping"><span>Signaler</span></button>
   </div>
 </div>
 <div id="toast"></div>

@@ -2,7 +2,7 @@
 // La page est toujours demandée au serveur d'abord. Seuls les fichiers de /assets/, dont le nom change avec le contenu,
 // sont servis depuis la réserve. La ville, la carte et le serveur de jeu ne passent pas par ici.
 // __CACHE__ et __FILES__ sont remplis à la construction (vite.config.ts).
-const CACHE = 'stork-wars-43f315ed006b', FILES = ["./","assets/index-BmIBI82p.css","assets/index-GeRxjKVq.js","assets/saira-stencil-one-latin-400-normal-CaP09Fmm.woff2","assets/sofia-sans-condensed-latin-600-normal-C1vWqM8b.woff2","assets/sofia-sans-condensed-latin-800-normal-DsJG6H3V.woff2"];
+const CACHE = 'stork-wars-d399c1b7f3ab', FILES = ["./","assets/index-CBoCsSRD.js","assets/index-FIVAAVrO.css","assets/saira-stencil-one-latin-400-normal-CaP09Fmm.woff2","assets/sofia-sans-condensed-latin-600-normal-C1vWqM8b.woff2","assets/sofia-sans-condensed-latin-800-normal-DsJG6H3V.woff2"];
 const PREFIX = 'stork-wars-';
 
 self.addEventListener('install', e => {
