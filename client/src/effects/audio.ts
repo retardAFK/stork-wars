@@ -30,4 +30,10 @@ export function tone(freq: number, dur: number, vol: number, type: OscillatorTyp
   o.connect(g).connect(master!); o.start(t); o.stop(t + dur);
 }
 export const boom = (dist: number) => { const v = Math.min(1, 90 / Math.max(60, dist)); burst(700, 0.9, v, 'lowpass', 60); };
+/** Coup porté : un claquement sec, qui passe par-dessus le bruit des tirs. Plus grave pour un missile. */
+export const struck = (heavy: boolean) => {
+  tone((heavy ? 900 : 1700) + Math.random() * 120, 0.07, 0.12, 'square', 0, heavy ? 420 : 1150); burst(heavy ? 1500 : 4200, 0.05, 0.3);
+};
+/** Ennemi abattu : deux notes qui montent */
+export const downed = () => { tone(880, 0.09, 0.12, 'triangle', 0.05); tone(1320, 0.2, 0.13, 'triangle', 0.13); };
 export const clang = () => { tone(1250 + Math.random() * 300, 0.09, 0.07); tone(2100, 0.06, 0.05, 'triangle'); };

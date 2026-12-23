@@ -7,6 +7,7 @@ import { ox } from '../engine/view';
 import { cam } from './camera';
 import { removeFoe, spawnFoe } from './foes';
 import { keys } from './input';
+import { clearMarks } from './marks';
 import { player } from './player';
 import { bestOf, saveBest } from './record';
 import { drawShots } from './projectiles';
@@ -24,7 +25,7 @@ export function nextWave() {
 function clearBattle() {
   while (foes.length) removeFoe(foes.pop()!);
   while (allies.length) removeFoe(allies.pop()!);
-  world.fighters = []; world.bullets = []; world.missiles = []; world.decoys = []; drawShots(); clearParticles(); clearTrails(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = S.down = null;
+  world.fighters = []; world.bullets = []; world.missiles = []; world.decoys = []; drawShots(); clearParticles(); clearTrails(); clearMarks(); S.target = null; S.lock = 0; S.dash = S.move = S.perch = S.down = null;
   Object.assign(versus, { rows: [], score: [0, 0], left: 0, royale: null, bonus: [], killer: '' }); versus.pings.clear(); $('feed').replaceChildren(); $('board').replaceChildren();
 }
 let helpTimer: ReturnType<typeof setTimeout> | undefined;

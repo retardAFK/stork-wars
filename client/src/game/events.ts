@@ -1,12 +1,13 @@
 // Ce que le joueur voit et entend de ce qui se passe dans le combat
 import { CROW, type Fighter, type GameEvent, type Vec } from '@stork-wars/shared';
-import { burst, clang, tone } from '../effects/audio';
+import { burst, clang, downed, struck, tone } from '../effects/audio';
 import { shout } from '../effects/comic';
 import { dust, explode, fire, shockwave, sparks } from '../effects/particles';
 import { V, rv } from '../engine/math';
 import { gameOver } from './battle';
 import { device, hint } from './bindings';
 import { killFoe } from './foes';
+import { HEAVY, markHit, markKill } from './marks';
 import { rumble } from './pad';
 import { S, foes, isVersus, online, world, type Foe, type Machine } from './state';
 import { toast } from '../ui/toast';
@@ -44,12 +45,13 @@ world.emit = (e: GameEvent) => {
     shout(at(e.by.pos, 4), 'ZIP !', 5);
     if (e.by === S) { toast('Missile esquivé !', 1100); tone(700, 0.25, 0.12, 'sine', 0, 1400); }
   } else if (e.type === 'hit') {
-    if (e.who !== S) { (e.who as Machine).hit = 0.15; sparks(at(e.at), 8); if (e.by === S) clang(); return; }
+    if (e.who !== S) { (e.who as Machine).hit = 0.15; sparks(at(e.at), e.by === S ? 16 : 8); if (e.by === S) { markHit(e.who, e.dmg); struck(e.dmg > HEAVY); } return; }
     if (e.by === S) { S.hurt = Math.max(S.hurt, 0.5); return; }   // hors de la zone
     if (S.kind === 'cigogne' && S.spOn > 0) tone(300, 0.15, 0.08, 'triangle');
     S.hurt = Math.min(1, S.hurt + e.dmg / 22); S.shake = Math.min(1, S.shake + e.dmg / 30);
     rumble(e.dmg / 14, 140); sparks(S.pos, 5, 25); burst(1400, 0.12, 0.25);
   } else if (e.type === 'kill') {
+    if (e.by === S && e.who !== S) { markKill(e.who); downed(); }
     if (foes.includes(e.who as Foe)) killFoe(e.who as Foe, e.by);
     else if (!online()) gameOver();
     else explode(at(e.who.pos), 1.1, e.who === S ? 'BOUM !' : 'KRAK !');
