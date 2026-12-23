@@ -22,7 +22,7 @@ Pour le jeu en ligne, lancer aussi `npm run dev:server` dans un autre terminal. 
 
 | Dossier | Contenu |
 |---|---|
-| `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain ; ambiances dans `mood.ts`, ombre de l'oiseau dans `shadow.ts`, halo dans `post.ts`, qualité automatique dans `pace.ts` |
+| `client/src/engine` | scène, ville en 3D, repère géographique, hauteurs du terrain ; ambiances dans `mood.ts`, ombre de l'oiseau dans `shadow.ts`, traits d'encre de la ville et halo dans `post.ts`, qualité automatique dans `pace.ts` |
 | `client/src/birds` | oiseaux : chargement des modèles, matière « bande dessinée » (`toon.ts`), animation. Les `.glb` sont dans `client/public/birds` |
 | `client/src/effects` | particules, onomatopées (`comic.ts`), traînées, sons |
 | `client/src/game` | partie en cours, commandes, dessin des ennemis et des tirs ; `zone.ts` dessine la zone et les bonus du battle royale ; `events.ts` donne les effets et les sons de ce que le combat annonce |
