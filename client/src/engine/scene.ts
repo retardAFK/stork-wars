@@ -5,11 +5,14 @@ import { $ } from '../ui/dom';
 export const canvas = $<HTMLCanvasElement>('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
 export const maxAniso = renderer.capabilities.getMaxAnisotropy();
+/** Oiseaux, tirs et effets, dessinés par-dessus le décor */
 export const scene = new THREE.Scene();
+/** Décor : ville, ciel et sol, dessinés d'abord (post.ts y ajoute les traits d'encre) */
+export const backdrop = new THREE.Scene();
 const HAZE = new THREE.Color(0xccdbeb);
-scene.background = HAZE.clone();
+backdrop.background = HAZE.clone();
 export const fog = new THREE.Fog(HAZE, 900, 12000);
-scene.fog = fog;
+scene.fog = backdrop.fog = fog;
 export const camera = new THREE.PerspectiveCamera(62, 1, 1, 30000);
 
 const SKY_GLSL = `uniform vec3 sun, zenith, haze, glow, cloudLow, cloudHigh; uniform float time; varying vec3 d;
@@ -33,7 +36,7 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE
   vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix)*position*100.0, 1.0); gl_Position = p.xyww; }',
   fragmentShader: SKY_GLSL,
 }));
-sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+sky.frustumCulled = false; sky.renderOrder = -10; backdrop.add(sky);
 
 export const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(40000, 48), new THREE.MeshBasicMaterial({ color: 0x8d9a7d }));
-floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = -45; scene.add(floorMesh);
+floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = -45; backdrop.add(floorMesh);

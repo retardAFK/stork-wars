@@ -3,26 +3,27 @@ import { phone } from './device';
 import { camera, fog, renderer } from './scene';
 import { sizeHatching } from '../birds/toon';
 import { LEVELS, newPace, stepPace } from './pace';
-import { setHalo } from './post';
+import { setHalo, setInk } from './post';
 import { $ } from '../ui/dom';
 
 // [erreur écran visée, densité de pixels, distance de brume, mémoire cache en Mo]
 type Quality = 'phone' | 'low' | 'mid' | 'high';
 const QUALITY: Record<Quality, [number, number, number, number]> = {
-  phone: [22, 1, 7000, 300], low: [19, 1, 9000, 700], mid: [11, 1.25, 12000, 1200], high: [7, 1.5, 15000, 1700],
+  phone: [16, 1, 7000, 300], low: [19, 1, 9000, 700], mid: [8, 1.25, 12000, 1300], high: [5, 1.5, 15000, 2000],
 };
-export let baseError = 11;
-tiles.loadSiblings = false;
+export let baseError = 8;
+tiles.loadSiblings = false; tiles.errorFalloffDensity = 0.0015;
 // Qualité automatique, par-dessus le réglage choisi
 let auto = newPace(), density = 1, rich = false;
 function applyPace() {
-  const [halo, share] = LEVELS[auto.level];
-  setHalo(halo && rich); renderer.setPixelRatio(density * share); sizeHatching();
+  const [halo, ink, share] = LEVELS[auto.level];
+  setHalo(halo && rich); setInk(ink && rich, density * share); renderer.setPixelRatio(density * share); sizeHatching();
 }
 export function pace(dt: number) { if (stepPace(auto, dt)) applyPace(); }
 function setQuality(name: Quality) {
   const [err, dpr, far, mb] = QUALITY[name];
   tiles.errorTarget = baseError = err;
+  tiles.errorFalloff = err * 2.5;                            // moins de détail au loin : la mémoire va aux façades proches
   tiles.lruCache.maxBytesSize = mb * 1e6;
   tiles.lruCache.minBytesSize = mb * 0.65e6;
   fog.far = far; fog.near = far * 0.08;

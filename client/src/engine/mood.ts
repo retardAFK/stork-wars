@@ -1,7 +1,7 @@
 // Ambiances : lumière, ciel, brume et teinte de la ville. Les photos de la ville datent de journées de juin,
 // leurs ombres sont donc figées : on change la couleur de la lumière, sans aller jusqu'à la nuit noire.
 import * as THREE from 'three';
-import { floorMesh, fog, scene, sky } from './scene';
+import { backdrop, floorMesh, fog, sky } from './scene';
 import { $ } from '../ui/dom';
 
 interface Mood {
@@ -27,7 +27,7 @@ type MoodId = keyof typeof MOODS;
 export let moodId: MoodId = 'midi';
 
 /** Lus par la matière de la ville */
-export const cityLook = { uTint: { value: new THREE.Vector3() }, uLift: { value: new THREE.Vector3() }, uSat: { value: 1 }, uLights: { value: 0 }, uComic: { value: 1 } };
+export const cityLook = { uTint: { value: new THREE.Vector3() }, uLift: { value: new THREE.Vector3() }, uSat: { value: 1 }, uLights: { value: 0 } };
 /** Couleur de la lumière sur les fumées */
 export const smokeLight = { value: new THREE.Color() };
 const listeners: (() => void)[] = [];
@@ -41,7 +41,7 @@ export function setMood(id: MoodId) {
   u.zenith.value.setHex(m.zenith, THREE.LinearSRGBColorSpace); u.haze.value.setHex(m.haze, THREE.LinearSRGBColorSpace);   // le ciel se mélange en sRGB
   u.cloudLow.value.setHex(m.clouds[0], THREE.LinearSRGBColorSpace); u.cloudHigh.value.setHex(m.clouds[1], THREE.LinearSRGBColorSpace);
   u.glow.value.set(...m.glow);
-  fog.color.setHex(m.haze); (scene.background as THREE.Color).setHex(m.haze);
+  fog.color.setHex(m.haze); (backdrop.background as THREE.Color).setHex(m.haze);
   cityLook.uTint.value.set(...m.tint); cityLook.uLift.value.set(...m.lift); cityLook.uSat.value = m.sat; cityLook.uLights.value = m.lights;
   floorMesh.material.color.setHex(0x8d9a7d).multiply(new THREE.Color().setRGB(...m.tint, THREE.SRGBColorSpace));
   smokeLight.value.setHex(m.smoke);

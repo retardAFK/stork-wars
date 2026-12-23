@@ -1,8 +1,8 @@
-// Qualité automatique : si le jeu ralentit, coupe le halo puis baisse la résolution ; remonte quand il y a de la marge.
+// Qualité automatique : si le jeu ralentit, coupe le halo, baisse la résolution puis retire les traits d'encre ; remonte quand il y a de la marge.
 
 export interface PaceState { level: number; times: number[]; good: number; wait: number }
-/** Paliers, du plus beau au plus léger : [halo, part de la résolution] */
-export const LEVELS: [boolean, number][] = [[true, 1], [false, 1], [false, 0.85], [false, 0.7], [false, 0.55]];
+/** Paliers, du plus beau au plus léger : [halo, traits d'encre, part de la résolution] */
+export const LEVELS: [boolean, boolean, number][] = [[true, true, 1], [false, true, 1], [false, true, 0.85], [false, false, 0.7], [false, false, 0.55]];
 const WINDOW = 60, SLOW = 1 / 42, FAST = 1 / 56, PATIENCE = 6;
 export const newPace = (): PaceState => ({ level: 0, times: [], good: 0, wait: PATIENCE });
 
