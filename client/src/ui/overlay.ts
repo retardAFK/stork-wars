@@ -6,6 +6,7 @@ import { camera } from '../engine/scene';
 import { T } from '../engine/time';
 import { ox } from '../engine/view';
 import { cam } from '../game/camera';
+import { CROSS, CROSS_KILL, NUMBER, cross, liveMarks } from '../game/marks';
 import { netId } from '../online/match';
 import { S, allies, foes, isVersus, versus, world, type Ally } from '../game/state';
 import { BONUS_LOOK } from '../game/zone';
@@ -83,6 +84,28 @@ function drawBonus() {
   const near = versus.bonus.map(b => ({ b, d: Math.hypot(b.pos.x - S.pos.x, b.pos.y - S.pos.y, b.pos.z - S.pos.z) })).filter(o => o.d < 500).sort((a, b) => a.d - b.d).slice(0, 3);
   for (const { b, d } of near) { const p = project(above.set(b.pos.x, b.pos.y - 7, b.pos.z)); if (p.on) label(`${BONUS_LOOK[b.kind].nom} · ${Math.round(d)} m`, p.x, p.y + 18, BONUS_LOOK[b.kind].color); }
 }
+/** Croix sur le réticule à chaque coup porté : jaune, plus grande pour un missile, rouge quand l'ennemi tombe */
+function drawCross(x: number, y: number) {
+  const k = (T - cross.at) / (cross.dead ? CROSS_KILL : CROSS); if (k < 0 || k >= 1) return;
+  const r0 = (cross.dead ? 11 : 9) + 5 * (1 - k), r1 = r0 + (cross.dead ? 17 : cross.heavy ? 14 : 11);
+  ox.globalAlpha = Math.min(1, (1 - k) * 2);
+  inked(cross.dead ? RED : YELLOW, cross.dead ? 5 : 4, () => {
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[x + a * r0 * 0.7, y + b * r0 * 0.7], [x + a * r1 * 0.7, y + b * r1 * 0.7]]);
+  });
+  ox.globalAlpha = 1;
+}
+/** Dégâts infligés, à droite de la cible : ils grossissent à chaque coup, puis montent et s'effacent */
+function drawNumbers(focal: number) {
+  ox.save(); ox.textAlign = 'left';
+  for (const m of liveMarks()) {
+    const p = project(m.at); if (!p.on) continue;
+    const age = T - m.since, k = age / NUMBER, s = clamp(m.radius * focal / Math.max(1, camera.position.distanceTo(m.at)), 13, 80);
+    const px = (m.dead ? 38 : m.heavy ? 34 : 27) * (1 + 0.45 * Math.max(0, 1 - age / 0.12));
+    ox.globalAlpha = Math.min(1, (1 - k) * 2.5); ox.font = `400 ${px}px "Saira Stencil One", sans-serif`;
+    label(String(Math.max(1, Math.round(m.total))), p.x + s + 12, p.y + 6 - 26 * k * k, m.dead ? RED : m.shielded ? BLUE : m.heavy ? YELLOW : '#fff');
+  }
+  ox.restore();
+}
 /** Place du joueur éliminé */
 const place = () => versus.rows.find(r => r.id === netId())?.place ?? 0;
 /** Traits de vitesse du turbo, du bord vers le centre */
@@ -138,6 +161,8 @@ export function drawOverlay() {
       pointer(p, W, H, sel ? YELLOW : RED);
     }
   }
+  drawNumbers(focal);
+  if (!S.down && !r.behind) drawCross(r.x, r.y);
   for (const a of allies) drawAlly(a, W, H);
   let incoming = false;
   for (const m of world.missiles) if (m.target === S) {
