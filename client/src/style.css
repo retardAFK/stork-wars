@@ -163,11 +163,20 @@ select:disabled { opacity: 1; cursor: default; border-color: transparent; paddin
 /* Tactile */
 #touch, #stick, #rotate { display: none; }
 @media (pointer: coarse) {
+  /* En vol, rien ne doit cacher la ville : traits blancs cernés d'encre, sans plaque ni fond */
   #touch, #stick { display: block; }
-  #touch button { position: fixed; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; clip-path: none; border-radius: 50%; border: 3px solid var(--ink); background: var(--fill);
-    width: 60px; height: 60px; padding: 0; font-size: 13px; line-height: 1; text-align: center; touch-action: none; }
-  #touch button::before { all: unset; content: ''; width: 21px; height: 21px; flex: none; background: currentColor; mask: var(--icon) center / contain no-repeat; }
-  #touch button.on { --fill: var(--ink); color: var(--acc); }
+  :is(#wavebox, #scorebox, #status), .flying #toast { background: none; clip-path: none; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  :is(#wavebox, #scorebox, #status)::before, .flying #toast::before { display: none; }
+  #touch button { position: fixed; display: grid; place-items: center; clip-path: none; border-radius: 50%; border: 2px solid rgb(255 255 255 / .82); background: rgb(20 18 28 / .18); color: #fff;
+    box-shadow: 0 0 0 1.5px rgb(20 18 28 / .6), inset 0 0 0 1.5px rgb(20 18 28 / .4); width: 48px; height: 48px; padding: 0; touch-action: none; }
+  #touch button::before { all: unset; content: ''; width: 25px; height: 25px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+  #touch button:not(.t-map) { filter: drop-shadow(0 0 1px rgb(20 18 28 / .9)); }
+  #touch span { position: absolute; font-size: 0; }
+  #touch button.on { background: rgb(255 200 61 / .8); }
+  /* Stock restant, et recharge en anneau */
+  #touch b { position: absolute; right: -8px; top: -8px; min-width: 22px; font: 800 19px/22px var(--text); text-align: center; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+  #touch .empty::before { opacity: .4; } #touch .empty b { color: #ff8a73; }
+  #touch i { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--ring) var(--k, 100%), transparent 0); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); }
   #touch [data-act=guns] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20c1-8 7-15 16-16-1 9-8 15-14 15M4 20l8-8%22/%3E%3C/svg%3E'); }
   #touch [data-act=turbo] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2c1 5 5 7 5 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 1 1-2 0-5 1-7z%22/%3E%3C/svg%3E'); }
   #touch [data-act=missile] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 4c3-1 5-1 6 0 1 1 1 3 0 6l-8 8-6-6zM6 12l-3 1 3-5h4M12 18l-1 3 5-3v-4M5 19l2-2%22/%3E%3C/svg%3E'); }
@@ -176,42 +185,53 @@ select:disabled { opacity: 1; cursor: default; border-color: transparent; paddin
   #touch [data-act=target] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%227%22/%3E%3Cpath d=%22M12 2v6M12 16v6M2 12h6M16 12h6%22/%3E%3C/svg%3E'); }
   #touch [data-act=slow] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 5l7 6 7-6M5 13l7 6 7-6%22/%3E%3C/svg%3E'); }
   #touch [data-act=pause] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%223.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 5v14M16 5v14%22/%3E%3C/svg%3E'); }
-  #touch { --r: calc(14px + env(safe-area-inset-right)); --b: calc(30px + env(safe-area-inset-bottom)); }
-  #touch .t-guns { --fill: var(--red); color: #fff; right: var(--r); bottom: var(--b); width: 84px; height: 84px; font-size: 17px; }
-  #touch .t-guns::before { width: 32px; height: 32px; }
-  #touch .t-turbo { --fill: var(--acc); right: calc(var(--r) + 92px); bottom: var(--b); width: 70px; height: 70px; font-size: 15px; }
-  #touch .t-turbo::before { width: 26px; height: 26px; }
-  #touch .t-slow { right: calc(var(--r) + 171px); bottom: var(--b); }
-  #touch .t-missile { right: var(--r); bottom: calc(var(--b) + 92px); width: 68px; height: 68px; font-size: 14px; }
-  #touch .t-power { right: calc(var(--r) + 78px); bottom: calc(var(--b) + 79px); }
-  #touch .t-decoy { right: calc(var(--r) + 147px); bottom: calc(var(--b) + 67px); }
-  #touch .t-target { right: calc(var(--r) + 4px); bottom: calc(var(--b) + 167px); }
-  #touch .t-pause { right: var(--r); top: 10px; width: 46px; height: 46px; border-radius: 0; font-size: 0; }
-  #touch .t-pause::before { width: 28px; height: 28px; }
-  #touch .t-map { display: none; right: calc(var(--r) + 54px); top: 10px; width: 64px; height: 46px; border-radius: 0; font-size: 17px; }
+  #touch [data-act=ping] { --icon: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 20L4 6h16z%22/%3E%3C/svg%3E'); }
+  #touch { --r: calc(14px + env(safe-area-inset-right)); --b: calc(24px + env(safe-area-inset-bottom)); }
+  #touch .t-guns { background: rgb(227 58 34 / .4); right: var(--r); bottom: var(--b); width: 78px; height: 78px; }
+  #touch .t-guns::before { width: 38px; height: 38px; }
+  #touch .t-turbo { --ring: var(--acc); right: calc(var(--r) + 88px); bottom: var(--b); width: 60px; height: 60px; }
+  #touch .t-turbo::before { width: 31px; height: 31px; }
+  #touch .t-slow { right: calc(var(--r) + 158px); bottom: var(--b); }
+  #touch .t-missile { right: calc(var(--r) + 6px); bottom: calc(var(--b) + 90px); width: 56px; height: 56px; }
+  #touch .t-missile::before { width: 29px; height: 29px; }
+  #touch .t-power { --ring: var(--blue); right: calc(var(--r) + 72px); bottom: calc(var(--b) + 72px); width: 50px; height: 50px; }
+  #touch .t-decoy { right: calc(var(--r) + 132px); bottom: calc(var(--b) + 64px); }
+  #touch .t-target { right: calc(var(--r) + 12px); bottom: calc(var(--b) + 158px); width: 44px; height: 44px; }
+  #touch .t-ping { display: none; right: calc(var(--r) + 68px); bottom: calc(var(--b) + 132px); width: 44px; height: 44px; }
+  :is([data-game=coop], [data-game=equipes]) #touch .t-ping { display: grid; }
+  #touch .t-pause, #touch .t-map { right: calc(var(--r) - 6px); top: 4px; width: 44px; height: 44px; border: 0; background: none; box-shadow: none; }
+  #touch .t-map { display: none; right: calc(var(--r) + 44px); width: 58px; font-size: 17px; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
   #touch .t-map::before { display: none; }
-  [data-game=balade] #touch .t-map { display: flex; }
-  #touch .t-ping { display: none; --fill: var(--acc); right: calc(var(--r) + 4px); top: 62px; width: 84px; height: 38px; border-radius: 0; font-size: 15px; } #touch .t-ping::before { display: none; }
-  :is([data-game=coop], [data-game=equipes]) #touch .t-ping { display: flex; }
-  #feed, #help:not([hidden]) ~ #feed { left: auto; right: calc(68px + env(safe-area-inset-right)); top: 62px; justify-items: end; font-size: 12px; gap: 2px; } :is([data-game=coop], [data-game=equipes]) #feed { right: calc(108px + env(safe-area-inset-right)) !important; } #feed div { border-width: 2px; padding: 1px 6px; } #feed div:nth-last-child(n+4) { display: none; }
-  [data-game=equipes] .mate .bar { display: none; }
+  [data-game=balade] #touch .t-map { display: grid; }
+  /* En Balade, ces trois boutons font autre chose : leur nom remplace le pictogramme */
+  [data-game=balade] #touch :is(.t-missile, .t-power, .t-decoy)::before { display: none; }
+  [data-game=balade] #touch :is(.t-missile, .t-power, .t-decoy) span { font-size: 14px; line-height: 1; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  #feed, #help:not([hidden]) ~ #feed { left: auto; right: calc(62px + env(safe-area-inset-right)); top: 34px; justify-items: end; font-size: 13px; gap: 1px; }
+  #feed div, #feed .won, #feed .lost { background: none; border: 0; padding: 0; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; } #feed .won { color: var(--acc); } #feed .lost, #feed i { color: #ff8a73; } #feed div:nth-last-child(n+4) { display: none; }
   #mapinfo small { display: none; }
-  #stick { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; translate: calc(96px + env(safe-area-inset-left)) calc(100vh - 110px); opacity: .6; }
+  /* Le stick n'apparaît que sous le pouce */
+  #stick { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; }
   #stick.on { opacity: 1; }
-  #stick::before { content: ''; position: absolute; inset: -58px; border-radius: 50%; border: 4px solid var(--ink); background: rgb(255 255 255 / .4); }
-  #stick i { position: absolute; inset: -26px; border-radius: 50%; border: 4px solid var(--ink); background: var(--paper); }
+  #stick::before { content: ''; position: absolute; inset: -58px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .8); box-shadow: 0 0 0 1.5px rgb(20 18 28 / .5); }
+  #stick i { position: absolute; inset: -24px; border-radius: 50%; border: 2px solid #fff; background: rgb(255 255 255 / .3); box-shadow: 0 0 0 1.5px rgb(20 18 28 / .5); }
   #help { display: none !important; }
-  #radar { left: calc(12px + env(safe-area-inset-left)); top: 10px; right: auto; bottom: auto; width: 112px; height: 112px; }
-  #scorebox { top: 10px; right: calc(68px + env(safe-area-inset-right)); padding: 5px 12px 6px; } #score { font-size: 22px; } #best { font-size: 13px; line-height: 1; }
-  #status { left: calc(132px + env(safe-area-inset-left)); top: 10px; bottom: auto; width: 178px; padding: 7px 11px 8px; pointer-events: none; }
-  #status .row { margin-top: 2px; } #status small { font-size: 13px; line-height: 1.1; } .bar { height: 9px; border-width: 2px; } #hpbar { height: 14px; } .pips { gap: 2px; } .pips b { height: 10px; width: 7px; } #turbobar, #spbar { width: 84px; }
-  #team { right: auto; left: calc(12px + env(safe-area-inset-left)); top: 126px; width: 114px; padding: 4px 9px 7px; pointer-events: none; } .mate { font-size: 13px; margin-top: 1px; } .mate small { font-size: 12px; } .mate .bar { height: 7px; }
-  #alt { margin-bottom: 3px; font-size: 13px; line-height: 1.1; white-space: nowrap; }
-  #wavebox { min-width: 0; left: 54%; padding: 5px 16px 7px; } #wave { font-size: 18px; } #left { font-size: 14px; line-height: 1.1; }
-  #stops { gap: 4px; margin-block: 3px 2px; } #stops b { width: 11px; height: 11px; border-width: 2px; } #stops::before { top: 4px; height: 3px; }
-  #bname, #status kbd { display: none; }
+  #radar { left: calc(8px + env(safe-area-inset-left)); top: 8px; right: auto; bottom: auto; width: 84px; height: 84px; opacity: .72; }
+  #scorebox { top: 9px; right: calc(62px + env(safe-area-inset-right)); padding: 0; display: flex; align-items: baseline; gap: 6px; } #score { font-size: 22px; } #best { font-size: 15px; font-weight: 800; color: inherit; }
+  /* Coque, turbo et figures : trois jauges fines sous le radar */
+  #status { left: calc(6px + env(safe-area-inset-left)); top: 96px; bottom: auto; width: 88px; padding: 0; pointer-events: none; display: grid; gap: 3px; }
+  #status .row { margin: 0; } #status small, #status .row:not(#turborow, #movesrow), #bname { display: none; }
+  .bar { height: 9px; border-width: 2px; } #hpbar { height: 10px; } #hpbar, #turbobar { background: rgb(20 18 28 / .4); } #turbobar { width: 100%; }
+  #moves { width: 100%; } #moves b { flex: 1; height: 7px; background: rgb(20 18 28 / .4); } #moves b.on { background: #fff; }
+  #alt { order: 1; margin: 0; color: inherit; font-size: 13px; line-height: 1.1; font-weight: 800; white-space: nowrap; }
+  /* Équipiers : leur vie se lit au-dessus d'eux, la liste attend la pause */
+  #team { display: none; right: calc(14px + env(safe-area-inset-right)); left: auto; top: 14px; width: 190px; } body:has(#pause:not([hidden])) #team { display: block; }
+  body:has(#pause:not([hidden])) :is(#touch, #feed, #scorebox) { visibility: hidden; }
+  #wavebox { min-width: 0; padding: 0; top: 7px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 9px; width: max-content; max-width: 46vw; } #wave { font-size: 20px; } #left { font-size: 15px; line-height: 1.2; }
+  #stops { gap: 4px; margin: 3px 0 0; order: 1; } #stops b { width: 11px; height: 11px; border-width: 2px; } #stops::before { top: 4px; height: 3px; }
   #toast { top: 26%; font-size: 18px; padding: 8px 18px 10px; max-width: 46vw; }
   #credits { font-size: 8px; } #credits img { height: 16px; }
+  /* En vol, la source des données tient en une ligne ; les logos restent à l'accueil et en pause */
+  .flying:has(#pause[hidden]):has(#over[hidden]):has(#map[hidden]) #credits { font-size: 7px; opacity: .8; background: none; padding-bottom: 2px; } .flying:has(#pause[hidden]):has(#over[hidden]):has(#map[hidden]) #credits img { display: none; }
 }
 @media (pointer: coarse) and (orientation: portrait) {
   .flying #rotate { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--acc); }
