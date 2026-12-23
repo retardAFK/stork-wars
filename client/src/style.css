@@ -6,7 +6,9 @@
 html, body { height: 100%; overflow: hidden; background: #9fc4e8; color: var(--ink); font: 600 17px/1.3 var(--text); user-select: none; }
 [hidden] { display: none !important; }
 #c, #ov { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#c { touch-action: none; }
+/* Pas de zoom au double appui (iPhone surtout) ; défiler et pincer restent possibles dans les menus, pas en vol */
+html { touch-action: manipulation; }
+#c, #hud { touch-action: none; }
 #ov { pointer-events: none; }
 
 /* Plaque : fond d'encre, et par-dessus une couleur un peu plus petite. Les deux ont les mêmes coins coupés. */
