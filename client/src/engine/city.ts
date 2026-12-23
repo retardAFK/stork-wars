@@ -82,5 +82,5 @@ export let modelsLoaded = 0;
 tiles.addEventListener('load-model', e => { modelsLoaded++; enhance(e.scene); });
 tiles.addEventListener('load-error', e => {
   console.warn('Chargement impossible', e.url, e.error);
-  if (!modelsLoaded) $('load').textContent = "Impossible de charger le photomaillage de l'Eurométropole. Vérifie ta connexion puis recharge la page.";
+  if (!modelsLoaded) $('load').textContent = !navigator.onLine ? 'Pas de connexion. La ville se chargera dès son retour.' : "Impossible de charger le photomaillage de l'Eurométropole. Vérifie ta connexion puis recharge la page.";
 });

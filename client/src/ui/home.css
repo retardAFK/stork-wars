@@ -65,9 +65,12 @@
 body:not(.flying) #credits { color: var(--ink); text-shadow: none; background: none; }
 body:not(.flying) #credits img { height: 20px; }
 
-#keys { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100% - 32px)); height: fit-content; max-height: calc(100% - 32px); overflow: auto; border: 5px solid var(--ink); border-top: 5px solid var(--ink); background: var(--paper); color: var(--ink); padding: 24px 28px; }
-#keys::backdrop { background: rgb(20 18 28 / .55); }
-#keys h2 { font-size: 44px; }
+#keys, #howto { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100% - 32px)); height: fit-content; max-height: calc(100% - 32px); overflow: auto; border: 5px solid var(--ink); border-top: 5px solid var(--ink); background: var(--paper); color: var(--ink); padding: 24px 28px; }
+#keys::backdrop, #howto::backdrop { background: rgb(20 18 28 / .55); }
+#keys h2, #howto h2 { font-size: 44px; }
+#howto ol { display: grid; gap: 9px; margin: 14px 0 20px; padding-left: 24px; }
+#howto svg { width: 21px; height: 21px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#update { --fill: var(--acc); }
 #keys .keys { display: grid; gap: 7px; margin: 16px 0 20px; }
 
 /* Ordinateur portable : titre sur une ligne et arrêts resserrés, pour que toute la ligne tienne au-dessus des oiseaux */
@@ -79,7 +82,7 @@ body:not(.flying) #credits img { height: 20px; }
 }
 /* Téléphone à l'horizontale et fenêtres basses */
 @media (max-height: 620px) and (min-width: 621px) {
-  #start { --gut: 6px; --deck: 112px; padding: 14px 18px 22px; column-gap: 12px; grid-template: auto minmax(0, 1fr) 76px / auto minmax(0, 1fr) 206px; grid-template-areas: "title perch tools" "modes perch ." "birds birds launch"; font-size: 14px; }
+  #start { --gut: 6px; --deck: 112px; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); padding: 14px calc(18px + var(--sr)) 22px calc(18px + var(--sl)); column-gap: 12px; grid-template: auto minmax(0, 1fr) 76px / auto minmax(0, 1fr) 206px; grid-template-areas: "title perch tools" "modes perch ." "birds birds launch"; font-size: 14px; }
   #start::before { box-shadow: inset 0 0 0 var(--gut) var(--paper), inset 0 0 0 calc(var(--gut) + 4px) var(--ink); }
   #deck { clip-path: polygon(0 20px, 100% 0, 100% 100%, 0 100%); } #deck::before { clip-path: polygon(0 24px, 100% 4px, 100% 100%, 0 100%); }
   #start h1 { font-size: 34px; margin: 8px 0 0 4px; } #start h1 span { display: inline; } #start h1 span + span { padding: 0; }
@@ -89,10 +92,10 @@ body:not(.flying) #credits img { height: 20px; }
   #modes .detail { width: 180px; font-size: 14px; padding: 3px 8px 4px; border-width: 2px; margin-top: 2px; }
   #modes .detail:has(.levels) p { display: none; } #modes .levels { margin: 2px 0; } #modes .levels button { font-size: 14px; padding: 5px 4px 6px; }   /* pas la place pour les deux */
   #start #birds { gap: 6px; } #birds li { flex-basis: 104px; } #birds button { font-size: 12px; padding-bottom: 5px; --line: 3px; --cut: 9px; } #birds canvas { margin-top: 3px; }
-  #birds .detail { right: 18px; top: 50px; width: 206px; padding: 7px 11px 12px; border-width: 3px; line-height: 1.15; } #birds strong { font-size: 17px; margin-bottom: 2px; } #birds .detail::before { height: 6px; }
+  #birds .detail { right: calc(18px + var(--sr)); top: 50px; width: 206px; padding: 7px 11px 12px; border-width: 3px; line-height: 1.15; } #birds strong { font-size: 17px; margin-bottom: 2px; } #birds .detail::before { height: 6px; }
   #start dl { gap: 2px 8px; margin: 4px 0 1px; } #start dd i { height: 9px; border-width: 2px; }
   #launch { gap: 3px; font-size: 13px; } #launch select { font-size: 13px; padding: 2px 4px; border-width: 2px; } #load { font-size: 12px; min-height: 15px; line-height: 1.1; }
-  #go { right: 10px; bottom: 100px; width: 200px; height: 96px; font-size: 25px; -webkit-text-stroke-width: 6px; } #go::before { inset: 5px 8px; }
+  #go { right: calc(10px + var(--sr)); bottom: 100px; width: 200px; height: 96px; font-size: 25px; -webkit-text-stroke-width: 6px; } #go::before { inset: 5px 8px; }
   #tools :is(button, select) { font-size: 13px; padding: 4px 9px 5px; --line: 2px; --cut: 7px; } #tools select { padding: 2px 4px; border-width: 2px; }
   body:not(.flying) #credits { font-size: 8px; padding: 1px 8px; } body:not(.flying) #credits img { height: 12px; }
 }
@@ -135,6 +138,7 @@ body:not(.flying) #credits img { height: 20px; }
   #deck { grid-row: 5 / 8; margin-top: 50px; }
   #start h1 { font-size: 42px; margin-top: 7px; } #start h1 span { display: inline; } #start h1 span + span { padding: 0; }
   #tools { flex-direction: row; gap: 6px; } #tools :is(button, select) { font-size: 14px; padding: 5px 8px 6px; }
+  #tools { width: 100%; justify-content: flex-end; } #tools button { flex: none; } #tools select { flex: 0 1 auto; min-width: 0; } #update:not([hidden]) ~ #install { display: none; }   /* une seule rangée */
   #modes { margin-top: 0; }
   #birds .detail p { display: none; } #birds button { height: 66px; }
 }

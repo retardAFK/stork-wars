@@ -30,7 +30,7 @@ select { cursor: pointer; }
 select:focus-visible, input:focus-visible, [data-device=pad] :is(select, input):focus { outline-offset: 0; }
 
 /* Titres : lettres au pochoir, jaunes, cernées d'encre */
-h1, #keys h2 { font: 400 52px/1 var(--stencil); color: var(--acc); -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; }
+h1, #keys h2, #howto h2 { font: 400 52px/1 var(--stencil); color: var(--acc); -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; }
 
 /* En vol */
 #wavebox { top: 0; left: 50%; transform: translateX(-50%); text-align: center; min-width: 210px; padding: 9px 22px 11px; --fill: var(--acc); --cut: 14px; }
@@ -73,7 +73,7 @@ kbd { font: 800 14px/1 var(--text); background: var(--steel); color: #fff; paddi
 /* Pause, fin de partie, réglages */
 .screen { position: fixed; inset: 0; z-index: 5; display: flex; overflow: auto; padding: 16px 16px 60px; }
 .card { position: relative; width: min(680px, 100%); margin: auto; --cut: 24px; --line: 5px; padding: 30px 34px 34px; }
-#pause, #over { --slice: var(--acc); background: linear-gradient(100deg, var(--slice) 0 min(43%, 560px), var(--ink) 0 calc(min(43%, 560px) + 8px), transparent 0); padding-left: clamp(16px, 5vw, 90px); }
+#pause, #over { --slice: var(--acc); background: linear-gradient(100deg, var(--slice) 0 min(43%, 560px), var(--ink) 0 calc(min(43%, 560px) + 8px), transparent 0); padding-left: max(clamp(16px, 5vw, 90px), env(safe-area-inset-left)); }
 #over { --slice: var(--red); }
 :is(#pause, #over) .card { width: min(390px, 100%); margin-left: 0; display: grid; gap: 12px; }
 :is(#pause, #over) h1 { font-size: 54px; transform: rotate(-3deg); margin: 2px 0 8px; }
