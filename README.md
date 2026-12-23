@@ -27,6 +27,7 @@ Pour le jeu en ligne, lancer aussi `npm run dev:server` dans un autre terminal. 
 | `client/src/effects` | particules, onomatopées (`comic.ts`), traînées, sons |
 | `client/src/game` | partie en cours, commandes, dessin des ennemis et des tirs ; `zone.ts` dessine la zone et les bonus du battle royale ; `events.ts` donne les effets et les sons de ce que le combat annonce |
 | `client/src/ui` | accueil, viseur, radar, compteurs, fil des éliminations (`feed.ts`) ; les modes de jeu proposés sont dans `modes.ts`, la carte dans `map.ts` et son fond vectoriel dans `basemap.ts` |
+| `client/sw.js`, `client/src/ui/install.ts` | installation sur l'écran d'accueil (PWA), ouverture sans réseau et passage à la nouvelle version |
 | `client/src/online` | jeu en ligne côté joueur : liaison avec le serveur (`net.ts`), salon (`salon.ts`), partie en cours (`match.ts`) |
 | `client/src/config.ts` | adresses du photomaillage et du plan IGN |
 | `shared/src` | règles sans affichage, communes au jeu et au serveur : vol, armes et pouvoirs (`world.ts`), intelligence des bots et niveaux (`brain.ts`), parties simulées (`duel.ts`), fond commun des parties en ligne (`match.ts`), Coop (`coop.ts`), Versus (`versus.ts`, avec `teams.ts` et `royale.ts`), messages du réseau (`wire.ts`), prédiction et lissage côté joueur (`replica.ts`), hauteurs (`terrain.ts`), oiseaux et ennemis, vagues, zones, communes et lieux |

@@ -2,6 +2,7 @@ import { BIRDS, damage, stepWorld } from '@stork-wars/shared';
 import * as THREE from 'three';
 import './ui/menu';
 import './ui/settings';
+import './ui/install';
 import { setWind, tone } from './effects/audio';
 import { damageSmoke, updateParticles } from './effects/particles';
 import { updateTrails } from './effects/trails';

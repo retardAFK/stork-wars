@@ -22,7 +22,7 @@ export async function joinCode(code: string, o: JoinOptions): Promise<Room> { re
 export function explain(e: unknown) {
   const m = String((e as Error)?.message ?? e);
   if (/not found|is locked|already full/i.test(m)) return 'Ce salon n’existe plus, ou il est complet.';
-  if (/version|maj/.test(m)) return 'Le jeu vient d’être mis à jour. Recharge la page.';
+  if (/version|maj/.test(m)) return 'Le jeu vient d’être mis à jour. À l’accueil, appuie sur « Mettre à jour », ou réessaie dans quelques minutes.';
   if (/complet/.test(m)) return 'Le serveur est plein. Réessaie dans quelques minutes.';
   return 'Connexion impossible. Vérifie ta connexion et réessaie.';
 }
